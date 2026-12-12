@@ -324,7 +324,9 @@ public class PipeConfigScreen extends AbstractContainerScreen<PipeConfigMenu> {
         updateSidePanel();
         super.render(graphics, mouseX, mouseY, partialTick);
         List<Component> lines = tooltipAt(mouseX - leftPos, mouseY - topPos);
-        if (!lines.isEmpty()) {
+        if (lines.isEmpty()) {
+            renderTooltip(graphics, mouseX, mouseY);
+        } else {
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
         }
     }

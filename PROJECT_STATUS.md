@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-11-13
+Updated: 2026-12-12
 Summary: Barely Pipes 2026.11.6 is built and checked locally on the reference module (optional ModJS scripting on all ten builds and the hint text removed) but not yet pushed, tagged or released; 2026.11.5 is the last release (26.3 only), and the changed pipe screen was seen in a client on NeoForge 26.2.
 Spend: none
 
@@ -58,3 +58,6 @@ Spend: none
 - [x] Hints removed from the game: 23 lang keys and the code behind them (button description tooltips, filter and priority place hints, filter slot hints, Storage Pipe item description, upgrade count line), two Conduit Tool messages shortened, parentheticals dropped from two filter look-at lines; a unit test keeps hint keys and instruction phrases out of the lang file; all ten builds compile (w:3)
 - [x] Pipe screen without hints seen in a real client on NeoForge 26.2: the screen with glyph buttons only and hover frames showing name-only tooltips on a face mode button, a distribution button and the filter place (docs/frames/viewers/neoforge-26.2/pipe_screen_no_hints.png and hints4_hover_*.png; the dev tour opens the screen once the pipe is within reach of the player) (w:1)
 - [ ] 2026.11.6 pushed, CI green on the changed builds (all ten), tagged and uploaded (PM; all ten modules are at 2026.11.6) (w:2)
+
+## Fixes
+- [~] 2026.12.1: inventory item tooltips in the pipe screen on 1.21.1 and 1.20.1; compiled (NeoForge 1.20.1 not compiled here), not tried in a client, not released (w:1)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.1 (Forge and NeoForge 1.21.1 and 1.20.1)
+
+- Fixed: hovering an item in the player inventory of the pipe configuration screen showed no tooltip.
+
 ## 2026.11.6
 
 - New: optional ModJS scripting. With ModJS installed, server scripts get a `BarelyPipes` global: `onTransfer` (a network moved items, fluid, energy or gas), `onNetworkChanged` (a network was created, changed or removed), `networks()`, `networkAt(...)` and the speed table `tiers()`. It only watches; it never changes a pipe. Without ModJS nothing is loaded or recorded. All ten builds. See docs/scripting.md.
