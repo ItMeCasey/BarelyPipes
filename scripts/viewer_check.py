@@ -21,8 +21,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ISOLATED = r"C:\Users\casey\.claude\tools\launch-isolated.ps1"
-WHO = r"C:\Users\casey\.claude\tools\who-owns-minecraft.ps1"
+ISOLATED = (__import__("os").path.expanduser("~") + '\\.claude\\tools\\launch-isolated.ps1')
+WHO = (__import__("os").path.expanduser("~") + '\\.claude\\tools\\who-owns-minecraft.ps1')
 # Own desktop and log (BPipes) so other projects' launches and kills on the shared MCTest desktop do not touch this run.
 DESKTOP = "BPipes"
 ISOLATED_LOG = Path(os.environ.get("LOCALAPPDATA", "")) / "launch-isolated" / f"{DESKTOP}.log"
