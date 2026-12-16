@@ -1,0 +1,16 @@
+{
+  "id": "barelypipes",
+  "name": "Barely Pipes",
+  "curseforge": {
+    "project_id": 1787208
+  },
+  "selftest": {
+    "task": "runServer",
+    "args": [
+      "-PdevTools"
+    ],
+    "env": {
+      "BARELYPIPES_SELFTEST": "1"
+    }
+  }
+}
