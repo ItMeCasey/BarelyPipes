@@ -1,5 +1,7 @@
 ![Barely Pipes](https://raw.githubusercontent.com/ItMeCasey/BarelyPipes/main/branding/banners/banner.png)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/HkrYhS7nPb) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/barelypipes/)
+
 **Seven pipes in one block for Forge and NeoForge: items, fluids, energy, gas, redstone, AE2 ME and BarelyStorage.**
 
 Barely Pipes is the pipe system of AeroFlux as a mod of its own. A pipe is two pixels thin, and up to seven different pipes share one block, the pipe bundle, so one run can carry items, fluid, power, a redstone signal and an ME network side by side. Each pipe has its own mode on every face, three tiers, upgrades, and two tools to edit whole runs. It has no machines and no ores: it moves what other blocks already hold.
