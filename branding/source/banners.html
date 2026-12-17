@@ -213,12 +213,7 @@ const ASSETS = {
     r.append(iconImg(104));
     r.append(el("div", {style: "display:flex;flex-direction:column;align-items:flex-start;gap:11px;flex:1"},
       half(pixelText("BarelyPipes", 8)),
-      el("div", {class: "tag", style: "font-size:16px"}, "Seven pipes in one block. ", el("b", {}, "Items, fluids, energy, gas, ME and more.")),
-      el("div", {class: "meta", style: "gap:6px"},
-        el("span", {class: "pill on", style: "font-size:11px;padding:3px 9px"}, "Forge"),
-        el("span", {class: "pill on", style: "font-size:11px;padding:3px 9px"}, "NeoForge"),
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "Three tiers"),
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "Upgrades and filters"))));
+      el("div", {class: "tag", style: "font-size:21px"}, "Seven pipes in one block. ", el("b", {}, "Items, fluids, energy, gas, ME and more."))));
     const col = el("div", {style: "display:flex;flex-direction:column;gap:4px;width:190px"});
     for (const [k, t] of [["item", 2], ["fluid", 2], ["energy", 2], ["gas", 2], ["redstone", 0], ["me", 0], ["storage", 0]]) col.append(strip(k, t, 190, 0.75));
     r.append(col);
@@ -227,7 +222,7 @@ const ASSETS = {
     r.style.cssText += "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center";
     r.append(iconImg(200));
     r.append(pixelText("BarelyPipes", 9));
-    r.append(el("div", {class: "tag"}, "Seven kinds of pipe in one block, for Forge and NeoForge."));
+    r.append(el("div", {class: "tag"}, "Seven kinds of pipe in one block."));
     const col = el("div", {style: "display:flex;flex-direction:column;gap:4px;width:560px;margin-top:6px"});
     for (const [k, t] of [["item", 2], ["fluid", 1], ["energy", 2], ["gas", 2], ["redstone", 0], ["me", 0], ["storage", 0]]) col.append(strip(k, t, 560, 0.75));
     r.append(col);
@@ -242,7 +237,7 @@ const ASSETS = {
     PIPES.slice(0, 4).forEach((p) => row1.append(pipeCard(p)));
     PIPES.slice(4).forEach((p) => row2.append(pipeCard(p)));
     r.append(row1, row2);
-    r.append(pills([["Forge", 1], ["NeoForge", 1], ["Iron, gold and diamond tiers"], ["Pipe Wrench and Conduit Tool"], ["MIT license"]]));
+    r.append(pills([["Iron, gold and diamond tiers"], ["Pipe Wrench and Conduit Tool"]]));
   }],
   tiers: [1920, 1080, (r) => {
     r.style.cssText += "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px";
