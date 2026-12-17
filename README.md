@@ -1,5 +1,7 @@
 # Barely Pipes
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/HkrYhS7nPb) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/barelypipes/)
+
 Seven pipes in one block for Minecraft on Forge and NeoForge. It is the pipe system of AeroFlux as a mod of its own: a pipe is two pixels thin and up to seven different pipes share one block, the pipe bundle, so one run carries items, fluid, energy, gas, a redstone signal and an ME network side by side. Every pipe has a connection mode on each face, three tiers, upgrades, and a screen to set it all up. The Pipe Wrench and the Conduit Tool edit single faces and whole runs.
 
 Docs and recipes: https://itmecasey.com/wiki/barelypipes/ (once published). Listing text: [`curseforge/DESCRIPTION.md`](curseforge/DESCRIPTION.md).
