@@ -1,0 +1,56 @@
+folder: BarelyPipes
+name: Barely Pipes
+discord: https://discord.gg/HkrYhS7nPb
+wiki: https://itmecasey.com/wiki/barelypipes/
+summary: 'Up to seven pipes in one block: items, fluids, power, gas, redstone and more, side by side.'
+intro: A pipe is two pixels thin, and different kinds share a single block. There are no machines and no ores. It moves what other blocks
+  already hold.
+sections:
+- header: pipes
+  title: The pipes
+  text: '- **Item, fluid and energy pipes** in iron, gold and diamond tiers.
+
+    - **Gas pipe** for Mekanism gases and chemicals.
+
+    - **Redstone pipe** carries a signal along the run.
+
+    - **ME and Dense ME pipes** carry an Applied Energistics 2 grid.
+
+    - **Storage pipe** joins Barely Storage networks and ordinary inventories.'
+- header: features
+  title: Features
+  text: '- **A mode per face:** open, import, export, off or blocked.
+
+    - **Distribution:** round robin, first to last, last to first or random.
+
+    - **Upgrades:** speed, capacity, filter and priority.
+
+    - **Upgrade in place:** use a higher-tier pipe on a bundle and it keeps its settings.'
+- header: tools
+  title: Tools
+  text: '- **Pipe Wrench** cycles a face''s mode, without having to hit the pipe exactly.
+
+    - **Conduit Tool** edits, removes, copies and pastes single pipes or whole runs, and respects claim mods.'
+- header: compat
+  title: Compatibility
+  text: '- Any mod that uses Forge Energy or the standard item and fluid handlers
+
+    - Barely Storage, Applied Energistics 2 and Mekanism, each optional
+
+    - Show Me What This Is, WTHIT and Jade
+
+    - BEI, JEI, REI and EMI
+
+    - ModJS scripting'
+faq:
+- - Does it need to be on the server?
+  - Yes, on the server and on every client.
+- - Does it need another mod?
+  - No. Some pipes only do something with the mod they are for.
+- - Can I use it in my modpack?
+  - Yes.
+series: Barely
+related:
+- BarelyStorage
+- BarelyPowered
+- BarelyTethered
