@@ -88,7 +88,7 @@ tasks.withType(Test).configureEach {
 // release jars never contain them.
 if (project.hasProperty('devTools')) {
     // BarelyStorage as a real mod in the dev run, for the storage pipe checks.
-    dependencies { runtimeOnly files('../libs/barelystorage-mc26.1.2.jar') }
+    dependencies { runtimeOnly 'com.itmecasey:barelystorage:26.1.2-forge-2026.11.5' }
     sourceSets.main.java.srcDir 'src/dev/java'
     sourceSets.main.resources.srcDir 'src/dev/resources'
 }
@@ -96,13 +96,13 @@ if (project.hasProperty('devTools')) {
 // BarelyStorage (our own storage network mod) is optional: the storage pipe joins its networks when it is installed.
 // Compile-only here; nothing of it ships. AE2 has no Forge build for 26.x, so there is no AE2 dependency on this loader.
 dependencies {
-    compileOnly files('../libs/barelystorage-mc26.1.2.jar')
+    compileOnly 'com.itmecasey:barelystorage:26.1.2-forge-2026.11.5'
 }
 
 // SMWTI (Show Me What This Is) is an optional look-at overlay of ours. Only its API is compiled against, from the jar in
 // ../libs (the com.itmecasey.smwti.api classes of SMWTI's own jar); the plugin class is never loaded unless SMWTI is installed.
 dependencies {
-    compileOnly files('../libs/smwti-api-26.1.2.jar')
+    compileOnly 'com.itmecasey:smwti-api:26.1.2-forge-2026.11.2'
 }
 
 // --- Optional item and recipe viewers (dev only) ---
@@ -116,7 +116,7 @@ repositories {
             name = 'ItMeCasey mirror'
             url = 'https://itmecasey.com/maven'
             credentials { username = imcUser; password = imcPass }
-            content { includeGroup 'curse.maven' }
+            content { includeGroup 'curse.maven'; includeGroup 'com.itmecasey' }
         }
     }
     maven {

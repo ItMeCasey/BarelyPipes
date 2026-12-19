@@ -83,7 +83,7 @@ tasks.withType(Test).configureEach {
 // -PdevTools, so a normal build and the release jars never contain them.
 if (project.hasProperty('devTools')) {
     // BarelyStorage as a real mod in the dev run, for the storage pipe checks.
-    dependencies { runtimeOnly files('../libs/barelystorage-mc26.3.jar') }
+    dependencies { runtimeOnly 'com.itmecasey:barelystorage:26.3-neoforge-2026.11.5' }
     sourceSets.main.java.srcDir 'src/dev/java'
     sourceSets.main.resources.srcDir 'src/dev/resources'
 }
@@ -99,7 +99,7 @@ repositories {
             name = 'ItMeCasey mirror'
             url = 'https://itmecasey.com/maven'
             credentials { username = imcUser; password = imcPass }
-            content { includeGroup 'curse.maven' }
+            content { includeGroup 'curse.maven'; includeGroup 'com.itmecasey' }
         }
     }
     maven {
@@ -140,13 +140,13 @@ repositories {
 dependencies {
     compileOnly "maven.modrinth:ae2:${ae2_version}"
     // BarelyStorage (our own storage network mod) is optional: the storage pipe joins its networks when it is installed.
-    compileOnly files('../libs/barelystorage-mc26.3.jar')
+    compileOnly 'com.itmecasey:barelystorage:26.3-neoforge-2026.11.5'
 }
 
 // SMWTI (Show Me What This Is) is an optional look-at overlay of ours. Only its API is compiled against, from the jar in
 // ../libs (the com.itmecasey.smwti.api classes of SMWTI's own jar); the plugin class is never loaded unless SMWTI is installed.
 dependencies {
-    compileOnly files('../libs/smwti-api-26.3.jar')
+    compileOnly 'com.itmecasey:smwti-api:26.3-neoforge-2026.11.3'
 }
 
 // Jade and WTHIT (optional look-at overlays): compile-only; -PdevTools -Plookmod=jade|wthit runs one of them in the dev client.

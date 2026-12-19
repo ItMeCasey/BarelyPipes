@@ -95,6 +95,19 @@ sourceSets.main.resources.srcDir generateModMetadata
 legacyForge.ideSyncTask generateModMetadata
 
 // The ME pipes join AE2's grids when it is installed. Compile-only: nothing of AE2 ships.
+repositories {
+    def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+    def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey Maven'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'com.itmecasey' }
+        }
+    }
+}
+
 dependencies {
     modCompileOnly "maven.modrinth:ae2:${ae2_version}"
 }
@@ -139,7 +152,7 @@ dependencies {
 // SMWTI (Show Me What This Is) is an optional look-at overlay of ours. Only its API is compiled against, from the jar in
 // ../libs (the com.itmecasey.smwti.api classes of SMWTI's own jar); the plugin class is never loaded unless SMWTI is installed.
 dependencies {
-    compileOnly files('../libs/smwti-api-1.20.1.jar')
+    compileOnly 'com.itmecasey:smwti-api:1.20.1-neoforge-2026.11.2'
 }
 
 // Jade and WTHIT (optional look-at overlays): compile-only; -PdevTools -Plookmod=jade|wthit runs one of them in the dev client.
