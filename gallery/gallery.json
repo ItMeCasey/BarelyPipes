@@ -1,0 +1,84 @@
+{
+  "curseforgeProject": "1787208",
+  "mediaPage": "https://authors.curseforge.com/#/projects/1787208/media",
+  "images": [
+    {
+      "file": "item_pipe.png",
+      "title": "Item Pipe",
+      "description": "Moves items between inventories.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "fluid_pipe.png",
+      "title": "Fluid Pipe",
+      "description": "Moves fluids between tanks and machines.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "energy_pipe.png",
+      "title": "Energy Pipe",
+      "description": "Carries energy between machines.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "redstone_pipe.png",
+      "title": "Redstone Pipe",
+      "description": "Carries a redstone signal.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "gas_pipe.png",
+      "title": "Gas Pipe",
+      "description": "Carries Mekanism gases and chemicals. Needs Mekanism.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "me_pipe.png",
+      "title": "ME Pipe",
+      "description": "Carries an Applied Energistics 2 network. Needs AE2.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "dense_me_pipe.png",
+      "title": "Dense ME Pipe",
+      "description": "Carries an Applied Energistics 2 network. Needs AE2.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "storage_pipe.png",
+      "title": "Storage Pipe",
+      "description": "Joins BarelyStorage networks and moves items in and out of them.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "pipe_tiers.png",
+      "title": "Pipe tiers",
+      "description": "Item, fluid, energy and gas pipes come in iron, gold and diamond. From front to back.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "full_bundle.png",
+      "title": "Seven pipes, one block",
+      "description": "Fluid, item, redstone, energy, gas, ME and storage pipes can all share the same blocks.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "connectors.png",
+      "title": "Machine connections",
+      "description": "Where pipes meet a machine, each pipe gets a plug. The arrows on it show which way things move.",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "items.png",
+      "title": "Barely Pipes items",
+      "description": "",
+      "uploaded": "2026-12-13"
+    },
+    {
+      "file": "items_2.png",
+      "title": "Barely Pipes items 2",
+      "description": "",
+      "uploaded": "2026-12-13"
+    }
+  ]
+}

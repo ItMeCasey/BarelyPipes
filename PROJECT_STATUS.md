@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-12
+Updated: 2026-12-13
 Summary: Barely Pipes 2026.11.6 is built and checked locally on the reference module (optional ModJS scripting on all ten builds and the hint text removed) but not yet pushed, tagged or released; 2026.11.5 is the last release (26.3 only), and the changed pipe screen was seen in a client on NeoForge 26.2.
 Spend: none
 
@@ -51,6 +51,7 @@ Spend: none
 - [x] 2026.11.3 pushed, tagged v2026.11.3 and the release run succeeded (done by the PM, reported 2026-11-10; all ten modules are at 2026.11.3) (w:2)
 - [x] 2026.11.4 pushed, CI green on all ten builds, tagged and uploaded, wiki redeployed (PM, 2026-11-10) (w:1)
 - [x] 2026.11.5 (Forge and NeoForge 26.3 only): mouse button fix for the 26.3 renumbering; compiled, not yet tried in a client (w:1)
+- [x] CurseForge gallery: 13 Diorama pictures with titles and descriptions uploaded and seen on the Media tab (w:2)
 
 ## 2026.11.6: ModJS scripting and no hints (Casey, 2026-11-13)
 - [x] Optional ModJS scripting: global `BarelyPipes` (onTransfer, onNetworkChanged, networks, networkAt, tiers) through reflection, server scripts only, nothing recorded without ModJS or a listener; shared code in core/script, hooks in the transfer code of all ten builds; 6 Rhino-driven unit tests (events, reads, a failing listener, client scripts get no global, reload) and 7 self test checks on NeoForge 1.21.1 (242 checks pass without ModJS installed, real fluid and item transfers seen by the API) (w:4)
