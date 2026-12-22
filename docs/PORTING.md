@@ -31,7 +31,7 @@ what that was, diff a reference file against its AeroFlux original after renamin
    `BundleState` (2 tier bits; `tier(lane)` of the storage pipe is `PipeTiers.STORAGE_TIER`) are already changed in `common/`:
    do not change `common/` without telling the manager, all ten builds share it.
 3. Item ids: `<tier>_<type>_pipe` for fluid, item, energy and gas (tiers iron, gold, diamond), `redstone_pipe`, `me_pipe`,
-   `dense_me_pipe`, `storage_pipe`, and `pipe_wrench` (was `flux_wrench`). The Flux Configurator, upgrade cards and machine
+   `dense_me_pipe`, `storage_pipe`, and `pipe_wrench` (only kept so old ones turn into the Pipe Tool). The Flux Configurator, upgrade cards and machine
    upgrades are gone.
 4. Storage pipe: `conduit/transfer/StorageMover` (a mover that works over a `Port` interface), `conduit/transfer/StorageLink`
    (only class that names BarelyStorage; guarded by `ModList...isLoaded("barelystorage")`), `TransferEngine` maps STORAGE to

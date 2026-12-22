@@ -72,6 +72,11 @@ public final class MeLink implements IInWorldGridNodeHost {
         node.destroy();
     }
 
+    /** Whether the node has power and its channel. */
+    boolean working() {
+        return node.isActive();
+    }
+
     /** Exposes the node on exactly the faces where the ME pipe connects. */
     void updateSides() {
         BundleState state = bundle.bundle();

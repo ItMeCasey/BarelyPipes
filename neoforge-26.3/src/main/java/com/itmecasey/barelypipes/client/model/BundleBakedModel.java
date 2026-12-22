@@ -121,7 +121,7 @@ public class BundleBakedModel implements DynamicBlockStateModel {
         for (ConduitLayout.Piece piece : ConduitLayout.of(bundle).pieces()) {
             switch (piece.kind()) {
                 case CORE -> addCore(quads, piece, bundle.tier(piece.type().lane()));
-                case ARM -> addArm(quads, piece, bundle.tier(piece.type().lane()));
+                case ARM -> addArm(quads, piece, bundle.tier(piece.type().lane()), bundle);
                 case PLUG -> addPlug(quads, piece, bundle.tier(piece.type().lane()));
                 case JUNCTION, PLATE -> addConnectorBox(quads, piece.box());
             }
@@ -150,7 +150,7 @@ public class BundleBakedModel implements DynamicBlockStateModel {
     }
 
     /** Adds an arm: its sides show only as much of the arm texture as the arm is long. */
-    private void addArm(QuadCollection.Builder quads, ConduitLayout.Piece piece, Tier tier) {
+    private void addArm(QuadCollection.Builder quads, ConduitLayout.Piece piece, Tier tier, BundleState bundle) {
         Box box = piece.box();
         if (!BundleShapes.hasVolume(box)) {
             return;
@@ -170,7 +170,7 @@ public class BundleBakedModel implements DynamicBlockStateModel {
                 boolean vertical = PipeTextures.vertical(axis, face);
                 float[] uv = PipeTextures.armUv(vertical, length);
                 addFace(quads, box, direction, new CuboidFace.UVs(uv[0], uv[1], uv[2], uv[3]),
-                        pipe(type, tier, vertical ? "arm_v" : "arm_h"));
+                        pipe(type, tier, PipeTextures.armSide(type, piece.face(), face, bundle.flow(type.lane(), piece.face()))));
             }
         }
     }
@@ -197,10 +197,10 @@ public class BundleBakedModel implements DynamicBlockStateModel {
                 material = pipe(type, tier, PipeTextures.vertical(piece.axis(), face) ? "plug_v" : "plug_h");
             }
             addFace(quads, box, direction, WHOLE, material);
-            // The four sides also carry arrows that point the way items, fluid or energy go (see PipeTextures#plugOverlay).
-            String overlay = PipeTextures.plugOverlay(piece.face(), face, piece.mode());
-            if (overlay != null) {
-                addFace(quads, ConduitLayout.plugOverlayBox(box, piece.face(), face), direction, WHOLE, pipes.get(overlay));
+            // The part of the four sides that can be seen shows the glyph, with chevrons that point the way things go.
+            String side = PipeTextures.plugSide(piece.type(), piece.face(), face, piece.mode());
+            if (side != null) {
+                addFace(quads, ConduitLayout.plugOverlayBox(box, piece.face(), face), direction, WHOLE, pipe(piece.type(), tier, side));
             }
         }
     }

@@ -29,6 +29,11 @@ public final class Ae2Compat {
     public static void stop(@Nullable Object link) {
     }
 
+    /** Whether a bundle's ME pipe is part of a network that has power and its channels. */
+    public static boolean working(@Nullable Object link) {
+        return false;
+    }
+
     /** An ME pipe only joins AE2's blocks, and there are none. */
     public static boolean attaches(Level level, BlockPos pos, Direction side) {
         return false;

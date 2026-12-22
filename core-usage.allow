@@ -1,0 +1,5 @@
+# Files that name a loader or game type on purpose. Each line: <path glob> <rule id> <reason>
+*/src/main/java/**/compat/ae2/** storage AE2's own grid node capability: the ME pipes join AE2's network, which is not an item, fluid or energy storage
+*/src/main/java/**/compat/mekanism/** storage Mekanism's own chemical capability; Core has no storage for another mod's chemicals
+*-1.20.1/src/main/java/**/conduit/ModelBundleBlockEntity.java storage Forge 1.20.1 asks a block entity itself for AE2's grid node capability
+*-1.20.1/src/main/java/**/conduit/NeighborCapabilities.java storage Looks up Mekanism's chemical capability on a neighbor

@@ -2,7 +2,10 @@
   "id": "barelypipes",
   "name": "Barely Pipes",
   "curseforge": {
-    "project_id": 1787208
+    "project_id": 1787208,
+    "requires": [
+      "barely-core"
+    ]
   },
   "selftest": {
     "task": "runServer",

@@ -18,7 +18,7 @@ sourceSets {
         java.srcDir '../common/src/test/java'
     }
     main {
-        java.srcDir '../common/src/main/java'
+        java.srcDirs '../common/src/main/java', '../shared/src/main/java', '../version-1.20.1/src/main/java'
         resources.srcDir '../common/src/main/resources'
     }
 }
@@ -87,7 +87,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     var replaceProperties = [
         minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
         forge_version: forge_version, forge_version_range: forge_version_range, loader_version_range: loader_version_range,
-        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        barelycore_version: barelycore_version, mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
         mod_authors: mod_authors, mod_description: mod_description,
     ]
     inputs.properties replaceProperties
@@ -166,4 +166,9 @@ if (project.hasProperty('devTools') && project.hasProperty('lookmod')) {
         runtimeOnly fg.deobf("maven.modrinth:badpackets:aXZqpNgH")
     }
     }
+}
+
+// Barely Core is a required dependency: registration, menus, screens, config, storage and events go through it.
+dependencies {
+    implementation fg.deobf("com.itmecasey:barelycore:${minecraft_version}-forge-${barelycore_version}")
 }

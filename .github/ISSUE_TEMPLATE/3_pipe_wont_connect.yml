@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Look at the pipe with the Conduit Tool in inspect mode: it reports the network size, its sources and destinations and its speed.
-        Please include that line, which kind of pipe and tier it is, and what is on the other side (machine, chest, tank, another mod's block).
+        Hold the Pipe Tool and look at the pipe: its network is outlined, which shows where a run is broken.
+        Please include a screenshot of that, which kind of pipe and tier it is, and what is on the other side (machine, chest, tank, another mod's block).
   - type: dropdown
     id: pipe
     attributes:
@@ -20,12 +20,6 @@ body:
     attributes:
       label: What it connects, and the face modes
       description: Which blocks are at each end, and the mode of each face (Open, Import, Export, Off, Blocked). A screenshot helps.
-    validations:
-      required: true
-  - type: textarea
-    id: inspect
-    attributes:
-      label: What the Conduit Tool says in inspect mode
     validations:
       required: true
   - type: textarea

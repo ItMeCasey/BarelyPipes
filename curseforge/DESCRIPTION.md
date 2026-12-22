@@ -19,12 +19,15 @@ A pipe is two pixels thin, and different kinds share a single block. There are n
 - **A mode per face:** open, import, export, off or blocked.
 - **Distribution:** round robin, first to last, last to first or random.
 - **Upgrades:** speed, capacity, filter and priority.
+- **Pipes that show their work:** a faint light runs through them the way things move.
 - **Upgrade in place:** use a higher-tier pipe on a bundle and it keeps its settings.
 
 ![Tools](https://raw.githubusercontent.com/ItMeCasey/BarelyPipes/main/branding/banners/h_tools.png)
 
-- **Pipe Wrench** cycles a face's mode, without having to hit the pipe exactly.
-- **Conduit Tool** edits, removes, copies and pastes single pipes or whole runs, and respects claim mods.
+- **Pipe Tool**, one tool with three modes that it shows by its name and the color of its light. It respects claim mods.
+- **Wrench** cycles a face's mode or takes one pipe out.
+- **Settings** copies one connector's mode, distribution, filter and priority onto another.
+- **Build** lays a straight run between two clicks.
 
 ![Compatibility](https://raw.githubusercontent.com/ItMeCasey/BarelyPipes/main/branding/banners/h_compat.png)
 
@@ -38,7 +41,7 @@ A pipe is two pixels thin, and different kinds share a single block. There are n
 
 **Does it need to be on the server?** Yes, on the server and on every client.
 
-**Does it need another mod?** No. Some pipes only do something with the mod they are for.
+**Does it need another mod?** Yes, Barely Core. Some pipes only do something with the mod they are for.
 
 **Can I use it in my modpack?** Yes.
 

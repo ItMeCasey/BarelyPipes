@@ -42,7 +42,12 @@ def check(layer):
     log = []
     env = dict(os.environ, BARELYPIPES_SELFTEST="1")
     windows = os.name == "nt"
-    command = ["cmd", "/c", str(folder / "gradlew.bat")] if windows else [str(folder / "gradlew")]
+    # Every Gradle command on this PC goes through the slot wrapper (a global lock with a few slots).
+    slot = Path.home() / ".claude/tools/gradle-slot.sh"
+    if windows and slot.exists():
+        command = ["C:/Program Files/Git/bin/bash.exe", slot.as_posix(), "./gradlew"]
+    else:
+        command = ["cmd", "/c", str(folder / "gradlew.bat")] if windows else [str(folder / "gradlew")]
     extra = ["-PnoMekanism"] if os.environ.get("BARELYPIPES_NO_MEKANISM") else []
     if os.environ.get("BARELYPIPES_AE2"):
         extra.append("-Pae2")

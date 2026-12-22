@@ -35,7 +35,7 @@ class PipeTexturesTest {
         List<String> files;
         try (Stream<Path> list = Files.list(TEXTURES)) {
             // Only the per-part textures: the folder also holds the item textures and pipe_node.
-            files = list.map(path -> path.getFileName().toString().replace(".png", ""))
+            files = list.map(path -> path.getFileName().toString()).filter(name -> name.endsWith(".png")).map(name -> name.replace(".png", ""))
                     .filter(name -> name.matches("pipe_.+_(arm|core|plug).*")).sorted().toList();
         }
         assertEquals(names.stream().sorted().toList(), files);
@@ -62,34 +62,62 @@ class PipeTexturesTest {
 
     @Test
     void armsShowTheirShareOfTheTexture() {
-        assertArrayEquals(new float[] {0, 0, 16, 8}, PipeTextures.armUv(true, 5));
-        assertArrayEquals(new float[] {0, 0, 16, 16}, PipeTextures.armUv(false, 10));
+        assertArrayEquals(new float[] {0, 0, 16, 8}, PipeTextures.armUv(true, 3.25));
+        assertArrayEquals(new float[] {0, 0, 16, 16}, PipeTextures.armUv(false, 6.5));
         assertArrayEquals(new float[] {0, 0, 16, 16}, PipeTextures.armUv(false, 12), "never more than the whole texture");
     }
 
+    private static String plug(Face plugFace, Face side, ConnectionMode mode) {
+        return PipeTextures.plugSide(PipeType.ITEM, plugFace, side, mode);
+    }
+
     @Test
-    void plugOverlaysPointTheWayThePipeGoes() {
+    void plugChevronsPointTheWayThePipeGoes() {
         // A south plug (neighbor toward +z): on top the texture's top is toward -z, so an export (toward +z) points down in the texture.
-        assertEquals("pipe_overlay_plug_down", PipeTextures.plugOverlay(Face.SOUTH, Face.UP, ConnectionMode.EXPORT));
-        assertEquals("pipe_overlay_plug_up", PipeTextures.plugOverlay(Face.SOUTH, Face.UP, ConnectionMode.IMPORT));
+        assertEquals("plug_down", plug(Face.SOUTH, Face.UP, ConnectionMode.EXPORT));
+        assertEquals("plug_up", plug(Face.SOUTH, Face.UP, ConnectionMode.IMPORT));
         // Underneath the texture is turned the other way, so the same export points up.
-        assertEquals("pipe_overlay_plug_up", PipeTextures.plugOverlay(Face.SOUTH, Face.DOWN, ConnectionMode.EXPORT));
+        assertEquals("plug_up", plug(Face.SOUTH, Face.DOWN, ConnectionMode.EXPORT));
         // On the west side the texture's right edge is toward +z, so an export points right; on the east side left.
-        assertEquals("pipe_overlay_plug_right", PipeTextures.plugOverlay(Face.SOUTH, Face.WEST, ConnectionMode.EXPORT));
-        assertEquals("pipe_overlay_plug_left", PipeTextures.plugOverlay(Face.SOUTH, Face.EAST, ConnectionMode.EXPORT));
+        assertEquals("plug_right", plug(Face.SOUTH, Face.WEST, ConnectionMode.EXPORT));
+        assertEquals("plug_left", plug(Face.SOUTH, Face.EAST, ConnectionMode.EXPORT));
         // An up plug: every side's texture top is toward +y, so an export (up) points up.
         for (Face side : List.of(Face.NORTH, Face.SOUTH, Face.EAST, Face.WEST)) {
-            assertEquals("pipe_overlay_plug_up", PipeTextures.plugOverlay(Face.UP, side, ConnectionMode.EXPORT));
-            assertEquals("pipe_overlay_plug_down", PipeTextures.plugOverlay(Face.UP, side, ConnectionMode.IMPORT));
+            assertEquals("plug_up", plug(Face.UP, side, ConnectionMode.EXPORT));
+            assertEquals("plug_down", plug(Face.UP, side, ConnectionMode.IMPORT));
         }
         // An east plug seen from the south: the right edge is toward +x, so an export points right; from the north it is turned.
-        assertEquals("pipe_overlay_plug_right", PipeTextures.plugOverlay(Face.EAST, Face.SOUTH, ConnectionMode.EXPORT));
-        assertEquals("pipe_overlay_plug_left", PipeTextures.plugOverlay(Face.EAST, Face.NORTH, ConnectionMode.EXPORT));
-        // Open shows both ways, along the height or the width; off and the plug's own end show nothing.
-        assertEquals("pipe_overlay_plug_both_v", PipeTextures.plugOverlay(Face.SOUTH, Face.UP, ConnectionMode.OPEN));
-        assertEquals("pipe_overlay_plug_both_h", PipeTextures.plugOverlay(Face.SOUTH, Face.WEST, ConnectionMode.OPEN));
-        assertEquals(null, PipeTextures.plugOverlay(Face.SOUTH, Face.UP, ConnectionMode.OFF));
-        assertEquals(null, PipeTextures.plugOverlay(Face.SOUTH, Face.NORTH, ConnectionMode.EXPORT));
+        assertEquals("plug_right", plug(Face.EAST, Face.SOUTH, ConnectionMode.EXPORT));
+        assertEquals("plug_left", plug(Face.EAST, Face.NORTH, ConnectionMode.EXPORT));
+        // Open shows both ways, along the height or the width; off shows the glyph alone and the plug's own end nothing.
+        assertEquals("plug_both_v", plug(Face.SOUTH, Face.UP, ConnectionMode.OPEN));
+        assertEquals("plug_both_h", plug(Face.SOUTH, Face.WEST, ConnectionMode.OPEN));
+        assertEquals("plug", plug(Face.SOUTH, Face.UP, ConnectionMode.OFF));
+        assertEquals(null, plug(Face.SOUTH, Face.NORTH, ConnectionMode.EXPORT));
+        assertEquals("plug", PipeTextures.plugSide(PipeType.ME, Face.SOUTH, Face.UP, ConnectionMode.OPEN), "ME has no direction");
+    }
+
+    @Test
+    void workingArmsShowWhereThingsGo() {
+        assertEquals("arm_h", PipeTextures.armSide(PipeType.ITEM, Face.EAST, Face.SOUTH, PipeFlow.NONE));
+        assertEquals("arm_h_right", PipeTextures.armSide(PipeType.ITEM, Face.EAST, Face.SOUTH, PipeFlow.OUT));
+        assertEquals("arm_h_left", PipeTextures.armSide(PipeType.ITEM, Face.EAST, Face.SOUTH, PipeFlow.IN));
+        // Straight through a block from west to east, both arms show the same way.
+        assertEquals("arm_h_right", PipeTextures.armSide(PipeType.ITEM, Face.WEST, Face.SOUTH, PipeFlow.IN));
+        assertEquals("arm_v_down", PipeTextures.armSide(PipeType.FLUID, Face.DOWN, Face.NORTH, PipeFlow.OUT));
+        assertEquals("arm_v_on", PipeTextures.armSide(PipeType.STORAGE, Face.UP, Face.NORTH, PipeFlow.ON));
+        List<String> names = PipeTextures.allNames();
+        for (PipeType type : PipeType.values()) {
+            for (Face arm : Face.values()) {
+                for (Face side : Face.values()) {
+                    if (side != arm && side != arm.opposite()) {
+                        for (PipeFlow flow : PipeFlow.values()) {
+                            assertTrue(names.contains(PipeTextures.name(type, Tier.GOLD, PipeTextures.armSide(type, arm, side, flow))));
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Test

@@ -7,7 +7,6 @@ import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalHandler;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -111,8 +110,8 @@ final class ChemicalMover {
      */
     private record ChemicalPort(Held held, ChemicalStack chemical, boolean allowed) implements AmountMover.Port {
         @Override
-        public BlockPos target() {
-            return held.endpoint.target();
+        public NetworkEndpoint endpoint() {
+            return held.endpoint;
         }
 
         @Override
@@ -137,11 +136,6 @@ final class ChemicalMover {
         @Override
         public long insert(long amount) {
             return amount - held.handler.insertChemical(chemical.copyWithAmount(amount), Action.EXECUTE).getAmount();
-        }
-
-        @Override
-        public int priority() {
-            return held.endpoint.priority();
         }
     }
 }

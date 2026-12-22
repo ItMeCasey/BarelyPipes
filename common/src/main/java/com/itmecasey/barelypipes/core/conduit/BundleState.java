@@ -45,6 +45,9 @@ public final class BundleState {
     /** For each lane, how the pipe in it chooses among its destinations. */
     private final DistributionMode[] distribution = new DistributionMode[PipeType.LANES];
 
+    /** For each lane, what moves through its arms right now (see {@link PipeFlow}); for show only, so never saved or compared. */
+    private final int[] flow = new int[PipeType.LANES];
+
     public BundleState() {
         Arrays.fill(tiers, Tier.IRON);
         Arrays.fill(distribution, DistributionMode.ROUND_ROBIN);
@@ -60,8 +63,11 @@ public final class BundleState {
      * @param tiers     the tier of each pipe present, packed; each tier has its own textures
      * @param plugLow   the plug arrow kind (2 bits) of every lane and face, lanes 0 to 3
      * @param plugHigh  the same for lanes 4 up, so a mode change at a plug re-bakes the model
+     * @param flowLow   what moves through the arms of lanes 0 to 3, so a working pipe takes its animated textures
+     * @param flowHigh  the same for lanes 4 up
      */
-    public record ModelKey(int setKey, long connected, long external, int tiers, long plugLow, long plugHigh) {
+    public record ModelKey(int setKey, long connected, long external, int tiers, long plugLow, long plugHigh,
+                           long flowLow, long flowHigh) {
     }
 
     public PipeSet set() {
@@ -70,7 +76,40 @@ public final class BundleState {
 
     /** An independent copy, safe to hand to another thread such as the model baker. */
     public BundleState copy() {
-        return deserialize(serialize());
+        BundleState copy = deserialize(serialize());
+        System.arraycopy(flow, 0, copy.flow, 0, flow.length);
+        return copy;
+    }
+
+    /** What moves through a lane's arm at a face right now. */
+    public PipeFlow flow(int lane, Face face) {
+        return PipeFlow.at(flow[lane], face);
+    }
+
+    /**
+     * Sets what moves through a lane's arms, packed by {@link PipeFlow}.
+     *
+     * @return whether that changed anything
+     */
+    public boolean setFlow(int lane, int packed) {
+        int next = set.get(lane) == null ? 0 : packed;
+        if (flow[lane] == next) {
+            return false;
+        }
+        flow[lane] = next;
+        return true;
+    }
+
+    /** The flows of every lane, for sending to clients. */
+    public int[] flows() {
+        return flow.clone();
+    }
+
+    /** Takes the flows a client was sent; anything of the wrong size counts as nothing moving. */
+    public void setFlows(int[] packed) {
+        for (int lane = 0; lane < flow.length; lane++) {
+            setFlow(lane, packed != null && packed.length == flow.length ? packed[lane] : 0);
+        }
     }
 
     /** Adds a lowest-tier pipe, replacing whatever shared its lane, and clears that lane's old connections. */
@@ -166,6 +205,7 @@ public final class BundleState {
         distribution[lane] = DistributionMode.ROUND_ROBIN;
         speedUpgrades[lane] = 0;
         capacityUpgrades[lane] = 0;
+        flow[lane] = 0;
     }
 
     /** Whether the pipe in this lane has a connection at this face. */
@@ -300,7 +340,24 @@ public final class BundleState {
                 }
             }
         }
-        return new ModelKey(set.key(), pack(connected), pack(external), packTiers(), low, high);
+        long flowLow = 0;
+        long flowHigh = 0;
+        for (int lane = 0; lane < PipeType.LANES; lane++) {
+            // Only arms that are there show anything.
+            int seen = 0;
+            for (Face face : Face.values()) {
+                if (isConnected(lane, face)) {
+                    seen = PipeFlow.with(seen, face, flow(lane, face));
+                }
+            }
+            long bits = (long) seen << ((lane % 4) * FACES * PipeFlow.BITS);
+            if (lane < 4) {
+                flowLow |= bits;
+            } else {
+                flowHigh |= bits;
+            }
+        }
+        return new ModelKey(set.key(), pack(connected), pack(external), packTiers(), low, high, flowLow, flowHigh);
     }
 
     /** The tiers of the lanes that hold a pipe; an empty lane's leftover tier draws nothing, so it counts as 0. */

@@ -2,24 +2,24 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/HkrYhS7nPb) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/barelypipes/)
 
-Seven pipes in one block for Minecraft on Forge and NeoForge. It is the pipe system of AeroFlux as a mod of its own: a pipe is two pixels thin and up to seven different pipes share one block, the pipe bundle, so one run carries items, fluid, energy, gas, a redstone signal and an ME network side by side. Every pipe has a connection mode on each face, three tiers, upgrades, and a screen to set it all up. The Pipe Wrench and the Conduit Tool edit single faces and whole runs.
+Seven pipes in one block for Minecraft on Forge and NeoForge. It is the pipe system of AeroFlux as a mod of its own: a pipe is two pixels thin and up to seven different pipes share one block, the pipe bundle, so one run carries items, fluid, energy, gas, a redstone signal and an ME network side by side. Every pipe has a connection mode on each face, three tiers, upgrades, and a screen to set it all up. One Pipe Tool sets single faces, copies settings and builds whole runs.
 
-Docs and recipes: https://itmecasey.com/wiki/barelypipes/ (once published). Listing text: [`curseforge/DESCRIPTION.md`](curseforge/DESCRIPTION.md).
+Docs and recipes: https://itmecasey.com/wiki/barelypipes/. Listing text: [`curseforge/DESCRIPTION.md`](curseforge/DESCRIPTION.md).
 
 ## Versions and jars
 
-Minecraft 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3, on Forge and NeoForge (ten builds). Release version `2026.11.6`.
+Minecraft 1.20.1, 1.21.1, 26.1.2, 26.2 and 26.3, on Forge and NeoForge (ten builds). Release version `2026.12.2`.
 
 | Minecraft | Jar | Loader |
 |---|---|---|
-| 26.3, 26.2, 26.1.2, 1.21.1, 1.20.1 | `barelypipes-forge-mc<mc>-2026.11.6.jar` | Forge |
-| 26.3, 26.2, 26.1.2, 1.21.1, 1.20.1 | `barelypipes-neoforge-mc<mc>-2026.11.6.jar` | NeoForge |
+| 26.3, 26.2, 26.1.2, 1.21.1, 1.20.1 | `barelypipes-forge-mc<mc>-2026.12.2.jar` | Forge |
+| 26.3, 26.2, 26.1.2, 1.21.1, 1.20.1 | `barelypipes-neoforge-mc<mc>-2026.12.2.jar` | NeoForge |
 
 There is no combined jar: Forge and NeoForge builds of the same Minecraft version use the same class names with different code, so each release file is built for one loader and one Minecraft version.
 
 ## Install
 
-Put the jar for your Minecraft version and loader into `mods` on the server and on every client. No other mod is required.
+Put the jar for your Minecraft version and loader into `mods` on the server and on every client, together with [Barely Core](https://www.curseforge.com/minecraft/mc-mods/barely-core), which it needs.
 
 Optional mods unlock their pipes:
 
@@ -42,14 +42,14 @@ Optional mods unlock their pipes:
   | Ticks between operations | 16 | 12 | 8 |
 
   Redstone (one channel), ME (8 channels), Dense ME (32 channels) and Storage (the gold item pipe's rate) pipes have a single set.
-- **Per-face connection modes:** Open, Import, Export, Off and Blocked. **Distribution modes:** round robin, first to last, last to first, random.
+- **Per-face connection modes:** Open, Import (into the machine), Export (out of the machine), Off and Blocked. **Distribution modes:** round robin, first to last, last to first, random.
 - **Upgrades:** Speed and Capacity (three slots per tiered pipe, whole pipe), Filter (item and fluid pipes, one per face) and Priority (one per face, -5 to +5).
 - **Pipe screen:** right-click a pipe where it meets a face.
-- **Pipe Wrench:** cycles a face's mode; sneak cycles the distribution mode.
-- **Conduit Tool:** Edit, Remove, Remove run (straight line, up to 64 blocks), Copy, Paste (also along a run) and Inspect.
+- **Pipe Tool:** three modes, switched by right-clicking the air. **Wrench** cycles a face's mode (sneak takes that one pipe out), **Settings** pastes the settings of one connector onto another (sneak copies them), **Build** lays a straight run of up to 64 blocks between two clicks (sneak cancels it). While it is held, the network of the pipe in view is outlined.
+- **Working pipes show it:** a faint light passes through the windows in the direction things move; ME and Storage pipes sparkle softly and a Redstone Pipe brightens. Resting pipes are still.
 - **Storage Pipe:** moves items between BarelyStorage networks and inventories in every direction.
 - **ME Pipes:** carry a real AE2 grid.
-- Protection: the Conduit Tool asks the standard permission events before it changes or removes pipes.
+- Protection: the Pipe Tool asks the standard permission events before it changes or removes pipes.
 
 ## Config
 
@@ -58,20 +58,14 @@ Optional mods unlock their pipes:
 | Key | Default | What it does |
 |---|---|---|
 | `debugLogging` | `false` | Logs extra detail about pipe networks |
-| `protectionEnabled` | `true` | The Conduit Tool asks the standard permission events (claim mods) before it acts |
+| `protectionEnabled` | `true` | The Pipe Tool asks the standard permission events (claim mods) before it acts |
+| `animatePipes` | `true` | Working pipes look different from resting ones (each player's own setting) |
 
-Every build has these two options. Tier rates are built in and not configurable yet.
+Every build has these options. Tier rates are built in and not configurable yet.
 
 ## What was checked
 
-- Shared pipe logic (`common/`): 126 unit tests, passing in every module.
-- All ten builds compile and pass the headless server self test (228 checks on 26.x: item, fluid, energy and redstone transfer, tool actions, the pipe screen's server side, the Show Me What This Is lines and the Storage Pipe against a real BarelyStorage rack, both directions; 222 checks on Forge 1.21.1 and on the 1.20.1 and NeoForge 1.21.1 builds without Mekanism, 229 where Mekanism is installed, which adds the gas checks).
-- All ten builds ran a scripted client tour in a real game for 2026.11.1 (2026-11-06) and the screenshots were read (`docs/frames/<module>/`): pipe models, tier colors, plates and plugs, the pipe screen and, on 26.x, the Storage Pipe next to a BarelyStorage rack. A few frames of Forge 26.1.2 and Forge 26.2 were not read.
-- The Gas Pipe was checked against real Mekanism tanks on the three builds that have Mekanism (Forge 1.20.1, NeoForge 1.20.1, NeoForge 1.21.1): in the headless self test 40,000 mB of hydrogen moves from one Mekanism chemical tank to another through three iron gas pipes, all of it arrives, and no tick moves more than 800 mB (7 more checks there, 220 in all; the same layers pass with Mekanism left out, 213 checks). The client tour on those three builds shows the yellow gas pipe joining two Mekanism tanks and the gas pipe screen. The tank models in those frames do not show their contents, so the transfer itself is proven by the self test numbers, not by a picture. Mekanism machines other than the chemical tank, the Priority Upgrade on a gas pipe against Mekanism, and Mekanism's other chemical kinds (infusion types, pigments, slurries on 1.21.1) were not tried.
-- The 2026.11.3 changes (outlines and clicks following the drawn boxes, plug arrows, centered glyphs, the exact-pipe overlay) were checked by unit tests and the headless self test on all ten builds, and looked at in client frames on NeoForge 26.1.2, 26.2, 26.3, Forge 26.1.2 and NeoForge 1.21.1 (docs/frames). The plug arrows moved in 2026.11.4 from the plug's end face (hidden by the pipe's own core when you look along the pipe) to its four sides as one small arrow each, drawn by all ten builds and seen in a client on NeoForge 26.1.2 and NeoForge 1.21.1. Earlier, the plug arrows were small from the tour camera, the outline frames were inconclusive, and the overlay was read in a client on NeoForge 26.1.2 and 26.3 only; Forge 1.20.1 tour frames were not read.
-- Multiplayer (NeoForge 1.21.1, 2026-11-09): a client joined a dedicated server, the bundle and its pipes arrived over the network, the pipe screen opened from a click on a pipe arm (frame `docs/frames/multiplayer/mp_pipe_screen.png`) and a 5 minute session ended with no server error. A 784-bundle block (2,352 pipes: fluid, item, energy) carrying fluid and items keeps the server tick at about 2 ms (headless self test).
-- ME pipes against real AE2 (headless self test, `BARELYPIPES_AE2=1`): NeoForge 1.20.1 (AE2 15.4.12), 1.21.1 (19.2.18) and 26.1.2 (26.1.13). Not run on 26.2 and 26.3.
-- Gas: a Mekanism Chemical Infuser takes chlorine through the same pipes as hydrogen goes between tanks (NeoForge 1.21.1 self test). Other Mekanism machines were not tried.
+Every build runs the unit tests in `common/` and a headless server self test (over 200 checks each: every kind of transfer, the Pipe Tool, the pipe screen's server side, the working state of the pipes). [`PROJECT_STATUS.md`](PROJECT_STATUS.md) lists what was seen in a client and what was not.
 
 ## Build and test
 
@@ -84,7 +78,7 @@ cd ..
 python scripts/server_check.py neoforge-26.1.2   # headless self test, prints SERVER PASS or SERVER FAIL
 ```
 
-`python scripts/server_check.py all` runs every layer. `python scripts/make_assets.py <mc> <forge|neoforge>` rewrites the textures, models, lang and recipes of a module. Development tools (the self test) build only with `-PdevTools`. On `forge-1.20.1`, `neoforge-1.20.1` and `neoforge-1.21.1`, `-PdevTools` also puts Mekanism into the dev run (it is compile-only otherwise, so it is never in the jar or required) and the self test adds the gas checks; add `-PnoMekanism` to leave it out (with `server_check.py`: set `BARELYPIPES_NO_MEKANISM=1`) and check that the mod loads and passes without Mekanism. [`docs/DESIGN.md`](docs/DESIGN.md) has the design notes and [`docs/PORTING.md`](docs/PORTING.md) how a module is ported.
+`python scripts/server_check.py all` runs every layer. `python scripts/make_assets.py <mc> <forge|neoforge>` rewrites the textures, models and recipes of a module; the pipe textures are drawn by `scripts/make_textures.py` from Barely Core's glyphs. Development tools (the self test) build only with `-PdevTools`. On `forge-1.20.1`, `neoforge-1.20.1` and `neoforge-1.21.1`, `-PdevTools` also puts Mekanism into the dev run (it is compile-only otherwise, so it is never in the jar or required) and the self test adds the gas checks; add `-PnoMekanism` to leave it out (with `server_check.py`: set `BARELYPIPES_NO_MEKANISM=1`) and check that the mod loads and passes without Mekanism. [`docs/DESIGN.md`](docs/DESIGN.md) has the design notes and [`docs/PORTING.md`](docs/PORTING.md) how a module is ported.
 
 Branding: `python branding/source/make_icon.py`, then `python branding/source/render_banners.py` (Pillow and Google Chrome).
 

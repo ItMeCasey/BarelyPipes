@@ -25,12 +25,18 @@ sections:
 
     - **Upgrades:** speed, capacity, filter and priority.
 
+    - **Pipes that show their work:** a faint light runs through them the way things move.
+
     - **Upgrade in place:** use a higher-tier pipe on a bundle and it keeps its settings.'
 - header: tools
   title: Tools
-  text: '- **Pipe Wrench** cycles a face''s mode, without having to hit the pipe exactly.
+  text: '- **Pipe Tool**, one tool with three modes that it shows by its name and the color of its light. It respects claim mods.
 
-    - **Conduit Tool** edits, removes, copies and pastes single pipes or whole runs, and respects claim mods.'
+    - **Wrench** cycles a face''s mode or takes one pipe out.
+
+    - **Settings** copies one connector''s mode, distribution, filter and priority onto another.
+
+    - **Build** lays a straight run between two clicks.'
 - header: compat
   title: Compatibility
   text: '- Any mod that uses Forge Energy or the standard item and fluid handlers
@@ -46,7 +52,7 @@ faq:
 - - Does it need to be on the server?
   - Yes, on the server and on every client.
 - - Does it need another mod?
-  - No. Some pipes only do something with the mod they are for.
+  - Yes, Barely Core. Some pipes only do something with the mod they are for.
 - - Can I use it in my modpack?
   - Yes.
 series: Barely

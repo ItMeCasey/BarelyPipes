@@ -7,7 +7,6 @@ import java.util.List;
 import mekanism.api.Action;
 import mekanism.api.chemical.gas.GasStack;
 import mekanism.api.chemical.gas.IGasHandler;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -115,8 +114,8 @@ final class ChemicalMover {
      */
     private record GasPort(Held held, GasStack gas, boolean allowed) implements AmountMover.Port {
         @Override
-        public BlockPos target() {
-            return held.endpoint.target();
+        public NetworkEndpoint endpoint() {
+            return held.endpoint;
         }
 
         @Override
@@ -141,11 +140,6 @@ final class ChemicalMover {
         @Override
         public long insert(long amount) {
             return amount - held.handler.insertChemical(withAmount(gas, amount), Action.EXECUTE).getAmount();
-        }
-
-        @Override
-        public int priority() {
-            return held.endpoint.priority();
         }
     }
 }

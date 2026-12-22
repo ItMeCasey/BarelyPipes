@@ -11,11 +11,20 @@ class ToolTest {
 
     @Test
     void theToolCyclesThroughEveryModeAndWraps() {
-        ToolMode mode = ToolMode.EDIT;
+        ToolMode mode = ToolMode.WRENCH;
         for (int i = 0; i < ToolMode.values().length; i++) {
             mode = mode.next();
         }
-        assertEquals(ToolMode.EDIT, mode);
+        assertEquals(ToolMode.WRENCH, mode);
+    }
+
+    @Test
+    void oldConduitToolsKeepASensibleMode() {
+        assertEquals(ToolMode.WRENCH, ToolMode.byName("edit"));
+        assertEquals(ToolMode.SETTINGS, ToolMode.byName("paste"));
+        for (ToolMode mode : ToolMode.values()) {
+            assertEquals(mode, ToolMode.byName(mode.name().toLowerCase(java.util.Locale.ROOT)));
+        }
     }
 
     // --- RunPlanner -------------------------------------------------------------------------
@@ -51,60 +60,59 @@ class ToolTest {
         assertTrue(RunPlanner.line(new RunPlanner.Pos(0, 0, 0), new RunPlanner.Pos(RunPlanner.MAX_LENGTH, 0, 0)).isEmpty());
     }
 
-    // --- BundleConfig -----------------------------------------------------------------------
+    // --- ConnectorSettings -------------------------------------------------------------------
 
-    @Test
-    void settingsCopyToABundleWithTheSamePipes() {
-        BundleState source = new BundleState();
-        source.addPipe(PipeType.FLUID, Tier.GOLD);
-        source.setMode(PipeType.FLUID.lane(), Face.NORTH, ConnectionMode.EXPORT);
-        source.setMode(PipeType.FLUID.lane(), Face.UP, ConnectionMode.BLOCKED);
-        source.setDistribution(PipeType.FLUID.lane(), DistributionMode.RANDOM);
+    private static final int ITEM = PipeType.ITEM.lane();
 
-        BundleState target = new BundleState();
-        target.addPipe(PipeType.FLUID, Tier.IRON);
-
-        assertEquals(1, BundleConfig.from(source).applyTo(target));
-        assertEquals(ConnectionMode.EXPORT, target.mode(PipeType.FLUID.lane(), Face.NORTH));
-        assertEquals(ConnectionMode.BLOCKED, target.mode(PipeType.FLUID.lane(), Face.UP));
-        assertEquals(DistributionMode.RANDOM, target.distribution(PipeType.FLUID.lane()));
-        assertEquals(Tier.IRON, target.tier(PipeType.FLUID.lane()), "tiers are not copied");
+    private static ConnectorSettings copied() {
+        BundleState bundle = new BundleState();
+        bundle.addPipe(PipeType.ITEM, Tier.GOLD);
+        bundle.setMode(ITEM, Face.NORTH, ConnectionMode.EXPORT);
+        bundle.setDistribution(ITEM, DistributionMode.RANDOM);
+        EndpointSettings endpoints = new EndpointSettings();
+        endpoints.install(ITEM, Face.NORTH, EndpointSettings.Upgrade.FILTER);
+        endpoints.install(ITEM, Face.NORTH, EndpointSettings.Upgrade.PRIORITY);
+        endpoints.filter(ITEM, Face.NORTH).setEntry(2, "minecraft:diamond");
+        endpoints.filter(ITEM, Face.NORTH).setWhitelist(false);
+        endpoints.setPriority(ITEM, Face.NORTH, 3);
+        return ConnectorSettings.from(bundle, endpoints, PipeType.ITEM, Face.NORTH);
     }
 
     @Test
-    void onlyPipesInBothBundlesAreChanged() {
-        BundleState source = new BundleState();
-        source.addPipe(PipeType.FLUID);
-        source.addPipe(PipeType.ITEM);
-        source.setMode(PipeType.ITEM.lane(), Face.EAST, ConnectionMode.IMPORT);
-
-        BundleState target = new BundleState();
-        target.addPipe(PipeType.ITEM);
-        target.addPipe(PipeType.ENERGY);
-
-        assertEquals(1, BundleConfig.from(source).applyTo(target));
-        assertEquals(ConnectionMode.IMPORT, target.mode(PipeType.ITEM.lane(), Face.EAST));
-        assertEquals(ConnectionMode.OPEN, target.mode(PipeType.ENERGY.lane(), Face.EAST), "energy was not in the source");
+    void connectorSettingsSurviveTheTool() {
+        assertEquals(copied(), ConnectorSettings.decode(copied().encode()));
+        BundleState plain = new BundleState();
+        plain.addPipe(PipeType.ENERGY);
+        ConnectorSettings bare = ConnectorSettings.from(plain, new EndpointSettings(), PipeType.ENERGY, Face.UP);
+        assertEquals(bare, ConnectorSettings.decode(bare.encode()));
+        for (String broken : new String[] {null, "", "a;b", "ITEM;NOPE;RANDOM;true;-;-"}) {
+            assertEquals(null, ConnectorSettings.decode(broken));
+        }
     }
 
     @Test
-    void theCopyDoesNotChangeWhenTheSourceDoes() {
-        BundleState source = new BundleState();
-        source.addPipe(PipeType.ITEM);
-        source.setMode(PipeType.ITEM.lane(), Face.DOWN, ConnectionMode.EXPORT);
-        BundleConfig copy = BundleConfig.from(source);
-
-        source.setMode(PipeType.ITEM.lane(), Face.DOWN, ConnectionMode.OFF);
-
-        BundleState target = new BundleState();
-        target.addPipe(PipeType.ITEM);
-        copy.applyTo(target);
-        assertEquals(ConnectionMode.EXPORT, target.mode(PipeType.ITEM.lane(), Face.DOWN));
+    void settingsLandOnAnotherFace() {
+        BundleState bundle = new BundleState();
+        bundle.addPipe(PipeType.ITEM);
+        EndpointSettings endpoints = new EndpointSettings();
+        endpoints.install(ITEM, Face.EAST, EndpointSettings.Upgrade.FILTER);
+        endpoints.install(ITEM, Face.EAST, EndpointSettings.Upgrade.PRIORITY);
+        copied().applyTo(bundle, endpoints, Face.EAST);
+        assertEquals(ConnectionMode.EXPORT, bundle.mode(ITEM, Face.EAST));
+        assertEquals(ConnectionMode.OPEN, bundle.mode(ITEM, Face.NORTH), "only the clicked face");
+        assertEquals(DistributionMode.RANDOM, bundle.distribution(ITEM));
+        assertEquals("minecraft:diamond", endpoints.filter(ITEM, Face.EAST).entry(2));
+        assertEquals(3, endpoints.priority(ITEM, Face.EAST));
+        assertEquals(Tier.IRON, bundle.tier(ITEM), "tiers are not copied");
     }
 
     @Test
-    void pastingNothingChangesNothing() {
-        assertEquals(0, BundleConfig.from(new BundleState()).applyTo(new BundleState()));
-        assertTrue(BundleConfig.from(new BundleState()).pipes().isEmpty());
+    void withoutTheUpgradesOnlyTheRestIsPasted() {
+        BundleState bundle = new BundleState();
+        bundle.addPipe(PipeType.ITEM);
+        EndpointSettings endpoints = new EndpointSettings();
+        copied().applyTo(bundle, endpoints, Face.EAST);
+        assertTrue(endpoints.isEmpty());
+        assertEquals(ConnectionMode.EXPORT, bundle.mode(ITEM, Face.EAST));
     }
 }

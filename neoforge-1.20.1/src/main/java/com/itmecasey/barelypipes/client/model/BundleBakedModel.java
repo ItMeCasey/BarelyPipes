@@ -64,7 +64,7 @@ public class BundleBakedModel implements IDynamicBakedModel {
         this.modelLocation = modelLocation;
     }
 
-    /** The arrow overlays on the plugs have transparent pixels, so the bundle is drawn in the cutout layer (its other textures are solid). */
+    /** The bundle is drawn in the cutout layer (its other textures are solid). */
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
         return ChunkRenderTypeSet.of(RenderType.cutout());
@@ -93,7 +93,7 @@ public class BundleBakedModel implements IDynamicBakedModel {
         for (ConduitLayout.Piece piece : ConduitLayout.of(bundle).pieces()) {
             switch (piece.kind()) {
                 case CORE -> addCore(quads, piece, bundle.tier(piece.type().lane()));
-                case ARM -> addArm(quads, piece, bundle.tier(piece.type().lane()));
+                case ARM -> addArm(quads, piece, bundle.tier(piece.type().lane()), bundle);
                 case PLUG -> addPlug(quads, piece, bundle.tier(piece.type().lane()));
                 case JUNCTION, PLATE -> addConnectorBox(quads, piece.box());
             }
@@ -122,7 +122,7 @@ public class BundleBakedModel implements IDynamicBakedModel {
     }
 
     /** Adds an arm: its sides show only as much of the arm texture as the arm is long. */
-    private void addArm(List<BakedQuad> quads, ConduitLayout.Piece piece, Tier tier) {
+    private void addArm(List<BakedQuad> quads, ConduitLayout.Piece piece, Tier tier, BundleState bundle) {
         Box box = piece.box();
         if (!BundleShapes.hasVolume(box)) {
             return;
@@ -140,7 +140,7 @@ public class BundleBakedModel implements IDynamicBakedModel {
                 quads.add(bake(box, direction, pipe(type, tier, "arm_end"), WHOLE));
             } else {
                 boolean vertical = PipeTextures.vertical(axis, face);
-                quads.add(bake(box, direction, pipe(type, tier, vertical ? "arm_v" : "arm_h"),
+                quads.add(bake(box, direction, pipe(type, tier, PipeTextures.armSide(type, piece.face(), face, bundle.flow(type.lane(), piece.face()))),
                         PipeTextures.armUv(vertical, length)));
             }
         }
@@ -164,15 +164,15 @@ public class BundleBakedModel implements IDynamicBakedModel {
             if (face == piece.face()) {
                 sprite = node;
             } else if (face == piece.face().opposite()) {
-                sprite = pipe(type, tier, PipeTextures.plugFace(piece.mode()));
+                sprite = pipe(type, tier, PipeTextures.PLUG_FACE);
             } else {
                 sprite = pipe(type, tier, PipeTextures.vertical(piece.axis(), face) ? "plug_v" : "plug_h");
             }
             quads.add(bake(box, direction, sprite, WHOLE));
-            // The four sides also carry arrows that point the way items, fluid or energy go (see PipeTextures#plugOverlay).
-            String overlay = PipeTextures.plugOverlay(piece.face(), face, piece.mode());
-            if (overlay != null) {
-                quads.add(bake(ConduitLayout.plugOverlayBox(box, piece.face(), face), direction, pipes.get(overlay), WHOLE));
+            // The part of the four sides that can be seen shows the glyph, with chevrons that point the way things go.
+            String side = PipeTextures.plugSide(piece.type(), piece.face(), face, piece.mode());
+            if (side != null) {
+                quads.add(bake(ConduitLayout.plugOverlayBox(box, piece.face(), face), direction, pipe(piece.type(), tier, side), WHOLE));
             }
         }
     }

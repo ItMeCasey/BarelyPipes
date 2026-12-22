@@ -127,7 +127,62 @@ public final class ShotTour {
 
     // --- The tour ----------------------------------------------------------------------------
 
+    /** Only the pipe screens: one of each kind, plain and with every upgrade. BARELYPIPES_SHOTS=screens selects it. */
+    private static void planScreens() {
+        BlockPos pos = new BlockPos(0, ground, 0);
+        then(0, () -> {
+            server("gamerule advance_time false", "time set noon", "weather clear", "clear @p");
+            Minecraft.getInstance().options.guiScale().set(3);
+        });
+        then(5, () -> onServer(srv -> {
+            srv.overworld().setBlock(pos.west(), Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+            srv.overworld().setBlock(pos.east(), DevHooks.TEST_TANK.get().defaultBlockState(), Block.UPDATE_ALL);
+            ConduitBundleBlockEntity entity = place(pos);
+            entity.addPipe(PipeType.ITEM, Tier.GOLD);
+            entity.addPipe(PipeType.FLUID, Tier.IRON);
+            entity.addPipe(PipeType.ENERGY, Tier.DIAMOND);
+            entity.addPipe(PipeType.REDSTONE, Tier.IRON);
+            entity.addPipe(PipeType.ME, Tier.IRON);
+            entity.refreshConnections();
+        }));
+        then(10, () -> moveTo(new Vec3(0.5, ground + 1.3, -1.6), new Vec3(0.5, ground + 0.5, 0.5)));
+        screen(pos, PipeType.ITEM, Face.WEST, "item");
+        screen(pos, PipeType.ENERGY, Face.EAST, "energy");
+        screen(pos, PipeType.REDSTONE, Face.UP, "redstone");
+        screen(pos, PipeType.ME, Face.UP, "me");
+        then(2, () -> onServer(srv -> {
+            ConduitBundleBlockEntity entity = (ConduitBundleBlockEntity) srv.overworld().getBlockEntity(pos);
+            for (var upgrade : com.itmecasey.barelypipes.core.conduit.EndpointSettings.Upgrade.values()) {
+                entity.endpoints().install(PipeType.ITEM.lane(), Face.WEST, upgrade);
+                entity.endpoints().install(PipeType.FLUID.lane(), Face.EAST, upgrade);
+            }
+            entity.bundle().addUpgrade(PipeType.ITEM.lane(), com.itmecasey.barelypipes.core.conduit.PipeUpgrades.Kind.SPEED);
+            entity.bundle().addUpgrade(PipeType.ITEM.lane(), com.itmecasey.barelypipes.core.conduit.PipeUpgrades.Kind.CAPACITY);
+            com.itmecasey.barelypipes.conduit.config.PipeConfigActions.setFilterEntry(entity, PipeType.ITEM, Face.WEST, 0, new ItemStack(Items.DIAMOND));
+            com.itmecasey.barelypipes.conduit.config.PipeConfigActions.setFilterEntry(entity, PipeType.FLUID, Face.EAST, 0, new ItemStack(Items.LAVA_BUCKET));
+            entity.changed();
+        }));
+        screen(pos, PipeType.ITEM, Face.WEST, "item_upgrades");
+        screen(pos, PipeType.FLUID, Face.EAST, "fluid_upgrades");
+        then(20, () -> {
+            LOGGER.info("BARELYPIPES-SHOTS DONE");
+            stage = Stage.DONE;
+            Minecraft.getInstance().stop();
+        });
+    }
+
+    private static void screen(BlockPos pos, PipeType type, Face face, String name) {
+        then(4, () -> onServer(srv -> PipeConfigMenu.open(srv.getPlayerList().getPlayers().get(0),
+                (ConduitBundleBlockEntity) srv.overworld().getBlockEntity(pos), type, face)));
+        shoot("screen_" + name, 12);
+        then(2, () -> onServer(srv -> srv.getPlayerList().getPlayers().get(0).closeContainer()));
+    }
+
     private static void planTour() {
+        if ("screens".equals(System.getenv("BARELYPIPES_SHOTS"))) {
+            planScreens();
+            return;
+        }
         then(0, () -> {
             server("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false",
                     "time set noon", "weather clear", "kill @e[type=!player]", "clear @p");
@@ -140,8 +195,7 @@ public final class ShotTour {
         // The whole family in the hotbar.
         then(5, () -> server("give @p barelypipes:iron_item_pipe", "give @p barelypipes:gold_fluid_pipe",
                 "give @p barelypipes:diamond_energy_pipe", "give @p barelypipes:iron_gas_pipe", "give @p barelypipes:redstone_pipe",
-                "give @p barelypipes:me_pipe", "give @p barelypipes:storage_pipe", "give @p barelypipes:pipe_wrench",
-                "give @p barelypipes:conduit_tool"));
+                "give @p barelypipes:me_pipe", "give @p barelypipes:storage_pipe", "give @p barelypipes:conduit_tool"));
         then(10, () -> player().getInventory().selected = 0);
         then(2, () -> moveTo(new Vec3(0.5, ground + 2.0, -2.0), new Vec3(0.5, ground + 0.5, 0.5)));
         shoot("hotbar_items", 20);

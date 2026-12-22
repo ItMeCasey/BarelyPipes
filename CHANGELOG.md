@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026.12.2
+
+- Barely Pipes now needs Barely Core.
+- New look: gunmetal pipes with a trim in the color of the kind of pipe. The tier is the color of the windows and the glyph.
+- New: working pipes show it. A faint light passes through the windows of item, fluid, energy and gas pipes in the direction things move, ME, Dense ME and Storage pipes sparkle softly, and a Redstone Pipe brightens while it carries a signal. The `animatePipes` option turns it off.
+- New: the Pipe Tool replaces the Pipe Wrench and the Conduit Tool. Right-click the air to switch between Wrench, Settings and Build. Tools you already have turn into it.
+- Changed: sneak and right-click with the tool takes out only the pipe you point at.
+- Changed: settings are copied from one connector to another: mode, distribution, filter and priority. Missing Filter and Priority Upgrades come from your inventory.
+- Changed: the network of the pipe you look at is outlined while you hold the tool.
+- Changed: the names Import and Export are swapped. Import puts things into the block, Export takes them out of it. Pipes you already set keep doing what they did.
+- Changed: every pipe menu is now a Barely Core window with its glyphs, and it opens from the connector.
+- Changed: connectors show the glyph of the pipe with small chevrons for the direction, and the item icons are the connectors.
+- Changed: only a better pipe in your main hand upgrades a pipe in place.
+- Fixed: mining a pipe showed no particles.
+
 ## 2026.12.1 (Forge and NeoForge 1.21.1 and 1.20.1)
 
 - Fixed: hovering an item in the player inventory of the pipe configuration screen showed no tooltip.

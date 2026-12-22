@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.itmecasey.barelypipes.core.Tier;
 import java.awt.image.BufferedImage;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 
 /** Hit boxes against what is drawn, clicks and rays on plugs, plug arrows and glyph centering. */
 class BundleShapeTest {
-    private static final Path GLYPHS = Path.of("..", "common", "src", "main", "resources", "assets", "barelypipes",
-            "textures", "gui", "glyph");
+    private static final Path BLOCKS = Path.of("..", "common", "src", "main", "resources", "assets", "barelypipes",
+            "textures", "block");
 
     /** Fluid and item pipes that both end at a machine on the south face. */
     private static BundleState twoAtMachine() {
@@ -177,17 +177,6 @@ class BundleShapeTest {
     }
 
     @Test
-    void plugFaceNamesFollowTheMode() {
-        assertEquals("plug_import", PipeTextures.plugFace(ConnectionMode.IMPORT));
-        assertEquals("plug_export", PipeTextures.plugFace(ConnectionMode.EXPORT));
-        assertEquals("plug_open", PipeTextures.plugFace(ConnectionMode.OPEN));
-        assertEquals("plug", PipeTextures.plugFace(ConnectionMode.OFF), "off shows no arrows");
-        assertEquals("plug", PipeTextures.plugFace(ConnectionMode.BLOCKED));
-        assertTrue(PipeTextures.allNames().contains("pipe_fluid_plug_export_t2"));
-        assertTrue(PipeTextures.allNames().contains("pipe_storage_plug_open"));
-    }
-
-    @Test
     void aModeChangeAtAPlugChangesTheModelKey() {
         BundleState state = twoAtMachine();
         BundleState.ModelKey open = state.modelKey();
@@ -205,58 +194,45 @@ class BundleShapeTest {
         assertNotEquals(before, storage.modelKey());
     }
 
-    // --- Glyph centering ----------------------------------------------------------------------
+    // --- Connector faces ----------------------------------------------------------------------
 
+    /** scripts/make_textures.py draws every connector face from Core's glyphs, with and without chevrons. */
     @Test
-    void buttonSizesCenterTheThirteenPixelPictureExactly() {
-        for (int size : new int[] {GlyphCentering.BUTTON, GlyphCentering.SMALL_BUTTON}) {
-            assertTrue(GlyphCentering.exact(size), size + " must be odd so the picture has equal margins");
-            int boxStart = 40;
-            int pictureLeft = GlyphCentering.textureStart(boxStart, size) + GlyphCentering.INSET;
-            int leftMargin = pictureLeft - boxStart;
-            int rightMargin = boxStart + size - (pictureLeft + GlyphCentering.PICTURE);
-            assertEquals(leftMargin, rightMargin);
-            assertEquals((size - GlyphCentering.PICTURE) / 2, leftMargin);
-        }
-        // The old sizes, 22 and 16, could not be centered.
-        assertTrue(!GlyphCentering.exact(22) && !GlyphCentering.exact(16));
-    }
-
-    @Test
-    void everyGlyphPictureSitsInTheMiddleOfItsCanvas() throws Exception {
-        try (var files = Files.list(GLYPHS)) {
-            for (Path file : files.filter(p -> p.toString().endsWith(".png")).toList()) {
-                BufferedImage image = ImageIO.read(file.toFile());
-                assertEquals(16, image.getWidth(), file.toString());
-                assertEquals(16, image.getHeight(), file.toString());
-                int x0 = 99;
-                int y0 = 99;
-                int x1 = -1;
-                int y1 = -1;
-                for (int y = 0; y < 16; y++) {
-                    for (int x = 0; x < 16; x++) {
-                        if ((image.getRGB(x, y) >>> 24) != 0) {
-                            x0 = Math.min(x0, x);
-                            x1 = Math.max(x1, x);
-                            y0 = Math.min(y0, y);
-                            y1 = Math.max(y1, y);
+    void everyConnectorFaceCarriesItsGlyph() throws Exception {
+        for (PipeType type : PipeType.values()) {
+            for (Tier tier : Tier.values()) {
+                BufferedImage plain = face(type, tier, "plug");
+                assertTrue(brightnessLevels(plain) >= 2, type + " " + tier + " shows a glyph");
+                for (String arrows : PipeTextures.PLUG_ARROW_FACES) {
+                    BufferedImage image = face(type, tier, arrows);
+                    assertTrue(brightnessLevels(image) >= 2, type + " " + arrows + " shows a glyph");
+                    boolean differs = false;
+                    for (int y = 0; y < 48; y++) {
+                        for (int x = 0; x < 48; x++) {
+                            differs |= image.getRGB(x, y) != plain.getRGB(x, y);
                         }
                     }
+                    assertTrue(differs, type + " " + arrows + " has chevrons");
                 }
-                assertTrue(x0 >= 1 && y0 >= 1 && x1 <= 13 && y1 <= 13, file + " stays in its 13 by 13 picture");
-                // An even-sized picture cannot sit on the middle pixel; half a pixel off is the best it can do.
-                assertTrue(Math.abs((x0 + x1) / 2.0 - GlyphCentering.MIDDLE) <= 0.5, file + " horizontally");
-                assertTrue(Math.abs((y0 + y1) / 2.0 - GlyphCentering.MIDDLE) <= 0.5, file + " vertically");
             }
         }
     }
 
-    @Test
-    void theStorageGlyphIsExactlyCentered() throws Exception {
-        BufferedImage image = ImageIO.read(GLYPHS.resolve("storage.png").toFile());
-        assertEquals(0xFFFFFFFF, image.getRGB(1, 1), "pure white, so its tint is exact");
-        assertEquals(0xFFFFFFFF, image.getRGB(13, 13));
-        assertEquals(0, image.getRGB(14, 14) >>> 24);
-        assertEquals(0, image.getRGB(0, 0) >>> 24);
+    private static BufferedImage face(PipeType type, Tier tier, String part) throws Exception {
+        BufferedImage image = ImageIO.read(BLOCKS.resolve(PipeTextures.name(type, tier, part) + ".png").toFile());
+        assertEquals(48, image.getWidth());
+        assertEquals(48, image.getHeight());
+        return image;
+    }
+
+    private static long brightnessLevels(BufferedImage image) {
+        java.util.Set<Integer> levels = new java.util.HashSet<>();
+        for (int y = 8; y < 40; y++) {
+            for (int x = 8; x < 40; x++) {
+                java.awt.Color c = new java.awt.Color(image.getRGB(x, y));
+                levels.add((c.getRed() + c.getGreen() + c.getBlue()) / 96);
+            }
+        }
+        return levels.size();
     }
 }

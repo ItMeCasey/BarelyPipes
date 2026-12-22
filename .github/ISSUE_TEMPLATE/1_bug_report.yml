@@ -22,7 +22,7 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. Place an item pipe bundle next to a chest
-        2. Use the Pipe Wrench on the chest side
+        2. Use the Pipe Tool in Wrench mode on the chest side
         3. ...
     validations:
       required: true

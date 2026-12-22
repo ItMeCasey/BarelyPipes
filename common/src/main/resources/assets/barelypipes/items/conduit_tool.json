@@ -1,6 +1,27 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "barelypipes:item/conduit_tool"
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "settings",
+        "model": {
+          "type": "minecraft:model",
+          "model": "barelypipes:item/conduit_tool_settings"
+        }
+      },
+      {
+        "when": "build",
+        "model": {
+          "type": "minecraft:model",
+          "model": "barelypipes:item/conduit_tool_build"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "barelypipes:item/conduit_tool"
+    }
   }
 }

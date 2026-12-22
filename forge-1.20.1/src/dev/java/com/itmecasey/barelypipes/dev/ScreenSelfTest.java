@@ -100,10 +100,13 @@ final class ScreenSelfTest {
         state.setConnection(PipeType.ITEM.lane(), Face.SOUTH, true, true);
         ConduitLayout layout = ConduitLayout.of(state);
 
-        SelfTest.check("screen target: a click on the fluid arm picks fluid at that face",
-                new PipeConfigActions.Target(PipeType.FLUID, Face.SOUTH).equals(at(state, layout.armOf(PipeType.FLUID, Face.SOUTH))));
-        SelfTest.check("screen target: a click on the item arm picks item at that face",
-                new PipeConfigActions.Target(PipeType.ITEM, Face.SOUTH).equals(at(state, layout.armOf(PipeType.ITEM, Face.SOUTH))));
+        SelfTest.check("screen target: a click on the fluid connector picks fluid at that face",
+                new PipeConfigActions.Target(PipeType.FLUID, Face.SOUTH).equals(at(state, plugOf(layout, PipeType.FLUID))));
+        SelfTest.check("screen target: a click on the item connector picks item at that face",
+                new PipeConfigActions.Target(PipeType.ITEM, Face.SOUTH).equals(at(state, plugOf(layout, PipeType.ITEM))));
+        Box arm = layout.armOf(PipeType.ITEM, Face.SOUTH);
+        SelfTest.check("screen target: a click on the pipe's arm opens nothing",
+                PipeConfigActions.resolveTarget(state, (arm.minX() + arm.maxX()) / 2, arm.maxY(), arm.minZ() + 0.5) == null);
         PipeConfigActions.Target onConnector = at(state, layout.plateOf(Face.SOUTH));
         SelfTest.check("screen target: a click on the machine connector finds the face",
                 onConnector != null && onConnector.face() == Face.SOUTH);
@@ -113,6 +116,12 @@ final class ScreenSelfTest {
                 PipeConfigActions.resolveTarget(state, 1, 1, 1) == null);
         SelfTest.check("screen target: an empty bundle has no target",
                 PipeConfigActions.resolveTarget(new BundleState(), 8, 8, 8) == null);
+    }
+
+    /** The connector a pipe has where it meets a machine. */
+    private static Box plugOf(ConduitLayout layout, PipeType type) {
+        return layout.pieces().stream().filter(piece -> piece.kind() == ConduitLayout.Kind.PLUG && piece.type() == type)
+                .findFirst().orElseThrow().box();
     }
 
     /** The core cube a pipe has in the layout. */
@@ -134,17 +143,17 @@ final class ScreenSelfTest {
         BlockPos pos = next();
         ConduitBundleBlockEntity entity = placeWithTank(pos, PipeType.FLUID, Tier.IRON);
         prepare(pos);
-        Box arm = ConduitLayout.of(entity.bundle()).armOf(PipeType.FLUID, Face.SOUTH);
-        BlockHitResult onArm = hit(pos, (arm.minX() + arm.maxX()) / 2, arm.maxY(), (arm.minZ() + arm.maxZ()) / 2);
+        Box plug = plugOf(ConduitLayout.of(entity.bundle()), PipeType.FLUID);
+        BlockHitResult onConnectorHit = hit(pos, (plug.minX() + plug.maxX()) / 2, plug.maxY(), (plug.minZ() + plug.maxZ()) / 2);
 
-        InteractionResult result = level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onArm);
+        InteractionResult result = level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onConnectorHit);
         // The fake player's openMenu does nothing, so the menu itself is not opened here; the
         // block's answer is checked, and the menu is built the way the server and client build it.
         SelfTest.check("screen open: an empty hand on a connector is handled by the block", result.consumesAction());
         PipeConfigMenu server = new PipeConfigMenu(1, player.getInventory(), entity, PipeType.FLUID, Face.SOUTH);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        PipeConfigMenu.writeOpenData(buf, pos, PipeType.FLUID, Face.SOUTH, entity.bundle().tier(PipeType.FLUID.lane()));
-        PipeConfigMenu client = PipeConfigMenu.fromNetwork(2, player.getInventory(), buf);
+        new PipeConfigMenu.OpenData(pos, PipeType.FLUID, Face.SOUTH, entity.bundle().tier(PipeType.FLUID.lane())).write(buf);
+        PipeConfigMenu client = new PipeConfigMenu(2, player.getInventory(), PipeConfigMenu.OpenData.read(buf));
         SelfTest.check("screen open: the server menu is for that lane, face and tier",
                 server.pipe() == PipeType.FLUID && server.face() == Face.SOUTH && server.tier() == Tier.IRON);
         SelfTest.check("screen open: the client menu built from the open data matches",
@@ -164,27 +173,27 @@ final class ScreenSelfTest {
         ConduitBundleBlockEntity entity = placeWithTank(pos, PipeType.FLUID, Tier.IRON);
         prepare(pos);
         Box arm = ConduitLayout.of(entity.bundle()).armOf(PipeType.FLUID, Face.SOUTH);
-        BlockHitResult onArm = hit(pos, (arm.minX() + arm.maxX()) / 2, arm.maxY(), 12);
+        BlockHitResult onConnectorHit = hit(pos, (arm.minX() + arm.maxX()) / 2, arm.maxY(), 12);
 
-        List<ItemStack> keepers = List.of(new ItemStack(ModItems.FLUX_WRENCH.get()), new ItemStack(ModItems.CONDUIT_TOOL.get()),
+        List<ItemStack> keepers = List.of(new ItemStack(ModItems.PIPE_TOOL.get()),
                 new ItemStack(ModItems.pipe(PipeType.ITEM, Tier.GOLD).get()), new ItemStack(ModItems.SPEED_UPGRADE.get()));
         boolean allPass = true;
         boolean offHandPass = true;
         for (ItemStack keeper : keepers) {
             player.setItemInHand(InteractionHand.MAIN_HAND, keeper.copy());
-            allPass &= level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onArm) == InteractionResult.PASS;
+            allPass &= level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onConnectorHit) == InteractionResult.PASS;
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.setItemInHand(InteractionHand.OFF_HAND, keeper.copy());
-            offHandPass &= level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onArm) == InteractionResult.PASS;
+            offHandPass &= level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onConnectorHit) == InteractionResult.PASS;
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         }
-        SelfTest.check("screen open: wrench, tool, pipe and upgrade in hand keep their own click", allPass);
+        SelfTest.check("screen open: tool, pipe and upgrade in hand keep their own click", allPass);
         SelfTest.check("screen open: the same items in the off hand also keep their click", offHandPass);
         SelfTest.check("screen open: nothing was opened while they were held", player.containerMenu == player.inventoryMenu);
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
         SelfTest.check("screen open: any other item is handled by the block too",
-                level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onArm).consumesAction());
+                level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, onConnectorHit).consumesAction());
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
@@ -428,7 +437,7 @@ final class ScreenSelfTest {
                 client.getSlot(2).mayPlace(new ItemStack(ModItems.SPEED_UPGRADE.get()))
                         && !client.getSlot(2).mayPlace(new ItemStack(Items.STONE)));
 
-        // Something other than the screen (the wrench, say) changes the bundle: the open screen follows.
+        // Something other than the screen (the Pipe Tool, say) changes the bundle: the open screen follows.
         entity.bundle().setMode(PipeType.FLUID.lane(), Face.WEST, ConnectionMode.OFF);
         entity.changed();
         server.broadcastChanges();
@@ -467,23 +476,15 @@ final class ScreenSelfTest {
                         && layout.hotbarY() + PipeConfigLayout.SLOT <= layout.height()
                         && layout.inventoryX() + 9 * PipeConfigLayout.SLOT <= layout.width()
                         && layout.upgradeSlotCount() == PipeConfigActions.upgradeSlots(type, tier);
-                // Buttons count with the two-pixel selection ring around them, so two rings never touch.
                 List<PipeConfigLayout.Rect> all = new ArrayList<>();
                 for (PipeConfigLayout.Rect button : layout.modeButtons()) {
-                    all.add(ringed(button));
+                    all.add(button);
                 }
                 for (PipeConfigLayout.Rect button : layout.distributionButtons()) {
-                    all.add(ringed(button));
+                    all.add(button);
                 }
-                all.add(layout.pipeBox());
-                all.add(layout.tierGem());
-                all.add(layout.faceNet());
-                all.add(layout.rateArea());
-                for (int i = 0; i < PipeConfigLayout.TIER_CELLS; i++) {
-                    all.add(layout.tierCell(i));
-                }
+                all.add(layout.rateRow());
                 if (layout.upgradeSlotCount() > 0) {
-                    all.add(layout.upgradeGlyphs());
                     for (int i = 0; i < layout.upgradeSlotCount(); i++) {
                         all.add(new PipeConfigLayout.Rect(layout.upgradeSlotX(i) - 1, layout.upgradeSlotY() - 1,
                                 PipeConfigLayout.SLOT, PipeConfigLayout.SLOT));
@@ -506,12 +507,12 @@ final class ScreenSelfTest {
                         apart &= !a.overlaps(all.get(j));
                     }
                 }
-                mockup &= layout.height() == 178 + (layout.hasDistribution() ? 32 : 0) + (layout.upgradeSlotCount() > 0 ? 26 : 0);
+                mockup &= layout.height() == (layout.upgradeSlotCount() > 0 ? 156 : 134);
             }
         }
         SelfTest.check("screen layout: every pipe and tier fits in 176 by 270 pixels", fits);
         SelfTest.check("screen layout: no two buttons or drawn parts overlap", apart);
-        SelfTest.check("screen layout: the rows and panel height follow the mockup", mockup);
+        SelfTest.check("screen layout: the panel is only as tall as its rows", mockup);
         SelfTest.check("screen layout: the filter and priority side panel holds its parts apart and fits a 320 pixel wide window", side);
     }
 
@@ -530,16 +531,13 @@ final class ScreenSelfTest {
             }
             List<PipeConfigLayout.Rect> parts = new ArrayList<>();
             if (filter) {
-                parts.add(layout.filterIcon());
                 parts.add(layout.filterModeButton());
                 for (int i = 0; i < layout.filterSlotCount(); i++) {
                     parts.add(layout.filterSlot(i));
                 }
             }
             if (priority) {
-                parts.add(layout.priorityDownButton(filter));
-                parts.add(layout.priorityValue(filter));
-                parts.add(layout.priorityUpButton(filter));
+                parts.add(layout.priorityStepper(filter));
             }
             for (int i = 0; i < parts.size(); i++) {
                 PipeConfigLayout.Rect a = parts.get(i);
@@ -554,11 +552,6 @@ final class ScreenSelfTest {
                     && (320 - layout.width()) / 2 + panel.x() + panel.width() <= 320;
         }
         return ok;
-    }
-
-    /** A button grown by the two pixels of its selection ring. */
-    private static PipeConfigLayout.Rect ringed(PipeConfigLayout.Rect button) {
-        return new PipeConfigLayout.Rect(button.x() - 2, button.y() - 2, button.width() + 4, button.height() + 4);
     }
 
     // --- Helpers -----------------------------------------------------------------------------

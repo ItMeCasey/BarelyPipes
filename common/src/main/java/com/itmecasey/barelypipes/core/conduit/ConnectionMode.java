@@ -4,9 +4,9 @@ package com.itmecasey.barelypipes.core.conduit;
 public enum ConnectionMode {
     /** Connected and moves its contents both ways. */
     OPEN,
-    /** Connected and only pulls from the neighbor into the network. */
+    /** Connected and only pulls from the neighbor into the network. Players see this as Export. */
     IMPORT,
-    /** Connected and only pushes from the network into the neighbor. */
+    /** Connected and only pushes from the network into the neighbor. Players see this as Import. */
     EXPORT,
     /** Connected, so the stub shows, but passive. */
     OFF,

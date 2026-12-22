@@ -1,12 +1,17 @@
 package com.itmecasey.barelypipes.dev;
 
 import com.itmecasey.barelypipes.conduit.ConduitBundleBlockEntity;
-import com.itmecasey.barelypipes.conduit.tool.ConduitToolActions;
+import com.itmecasey.barelypipes.conduit.PipeItem;
+import com.itmecasey.barelypipes.conduit.tool.OldWrenchItem;
+import com.itmecasey.barelypipes.conduit.tool.PipeToolActions;
 import com.itmecasey.barelypipes.conduit.tool.ToolStackData;
 import com.itmecasey.barelypipes.core.Tier;
+import com.itmecasey.barelypipes.core.conduit.BundleState;
 import com.itmecasey.barelypipes.core.conduit.ConnectionMode;
 import com.itmecasey.barelypipes.core.conduit.DistributionMode;
+import com.itmecasey.barelypipes.core.conduit.EndpointSettings;
 import com.itmecasey.barelypipes.core.conduit.Face;
+import com.itmecasey.barelypipes.core.conduit.PipeFlow;
 import com.itmecasey.barelypipes.core.conduit.PipeType;
 import com.itmecasey.barelypipes.core.conduit.PipeUpgrades;
 import com.itmecasey.barelypipes.core.conduit.RunPlanner;
@@ -19,9 +24,8 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -31,13 +35,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
- * The Conduit Tool part of the self-test. The actions need no player, so every scenario is built
+ * The Pipe Tool part of the self-test. The actions need no player, so every scenario is built
  * and checked in one go, each on its own layer high above the world inside the forced chunk. It
  * starts once blocks there really tick, as {@link TransferSelfTest} does, because a freshly
  * forced chunk needs a few ticks first.
@@ -73,51 +76,47 @@ final class ToolSelfTest {
         }
         started = true;
         checkModeCycling();
-        checkEdit();
+        checkWrench();
         checkRemove();
-        checkRemoveWholeBundle();
-        checkRemoveRun();
-        checkBadRuns();
+        checkBuild();
         checkReplaceTier();
-        checkCopyPaste();
-        checkPasteAddsPipes();
-        checkPasteRun();
+        checkSettings();
         checkTierUpgradeByHand();
-        checkInspect();
+        checkNetwork();
         finished = true;
     }
 
     // --- Checks ------------------------------------------------------------------------------
 
     private static void checkModeCycling() {
-        ItemStack tool = new ItemStack(ModItems.CONDUIT_TOOL.get());
-        SelfTest.check("tool: a new tool starts in edit mode", ToolStackData.mode(tool) == ToolMode.EDIT);
+        ItemStack tool = new ItemStack(ModItems.PIPE_TOOL.get());
+        SelfTest.check("tool: a new tool starts in wrench mode", ToolStackData.mode(tool) == ToolMode.WRENCH);
         boolean inOrder = true;
         for (int i = 0; i < ToolMode.values().length; i++) {
             ToolMode expected = ToolMode.values()[i];
             inOrder &= ToolStackData.mode(tool) == expected;
             ToolStackData.setMode(tool, ToolStackData.mode(tool).next());
         }
-        SelfTest.check("tool: cycling through all seven modes visits each in order", inOrder && ToolMode.values().length == 7);
-        SelfTest.check("tool: after seven steps the mode is back at the start", ToolStackData.mode(tool) == ToolMode.EDIT);
+        SelfTest.check("tool: cycling through all three modes visits each in order", inOrder && ToolMode.values().length == 3);
+        SelfTest.check("tool: after three steps the mode is back at the start", ToolStackData.mode(tool) == ToolMode.WRENCH);
 
-        ToolStackData.setMode(tool, ToolMode.PASTE);
+        ToolStackData.setMode(tool, ToolMode.SETTINGS);
         ItemStack reloaded = ItemStack.of(tool.save(new CompoundTag()));
-        SelfTest.check("tool: the mode survives saving and loading the stack", ToolStackData.mode(reloaded) == ToolMode.PASTE);
-        SelfTest.check("tool: the mode survives copying the stack", ToolStackData.mode(tool.copy()) == ToolMode.PASTE);
+        SelfTest.check("tool: the mode survives saving and loading the stack", ToolStackData.mode(reloaded) == ToolMode.SETTINGS);
+        SelfTest.check("tool: the mode survives copying the stack", ToolStackData.mode(tool.copy()) == ToolMode.SETTINGS);
         SelfTest.check("tool: the tool stacks to one", tool.getMaxStackSize() == 1);
     }
 
-    private static void checkEdit() {
+    private static void checkWrench() {
         BlockPos pos = new BlockPos(X, 250, Z);
         ConduitBundleBlockEntity entity = place(pos, PipeType.FLUID, Tier.IRON);
         ConnectionMode before = entity.bundle().mode(PipeType.FLUID.lane(), Face.NORTH);
-        ConduitToolActions.Result result = ConduitToolActions.edit(entity, PipeType.FLUID, Face.NORTH);
-        SelfTest.check("tool edit: a use cycles the mode at the clicked face",
+        PipeToolActions.Result result = PipeToolActions.cycleMode(entity, PipeType.FLUID, Face.NORTH);
+        SelfTest.check("tool wrench: a use cycles the mode at the clicked face",
                 entity.bundle().mode(PipeType.FLUID.lane(), Face.NORTH) == before.next() && result.success());
-        SelfTest.check("tool edit: other faces are left alone",
+        SelfTest.check("tool wrench: other faces are left alone",
                 entity.bundle().mode(PipeType.FLUID.lane(), Face.SOUTH) == before);
-        SelfTest.check("tool edit: the message names the pipe mode", "message.barelypipes.pipe_mode".equals(result.key()));
+        SelfTest.check("tool wrench: the message names the pipe mode", "message.barelypipes.pipe_mode".equals(result.key()));
     }
 
     private static void checkRemove() {
@@ -128,7 +127,7 @@ final class ToolSelfTest {
         entity.bundle().addUpgrade(PipeType.FLUID.lane(), PipeUpgrades.Kind.SPEED);
         entity.bundle().addUpgrade(PipeType.FLUID.lane(), PipeUpgrades.Kind.CAPACITY);
 
-        ConduitToolActions.Result result = ConduitToolActions.remove(level, pos, entity, PipeType.FLUID, false);
+        PipeToolActions.Result result = PipeToolActions.remove(level, pos, entity, PipeType.FLUID);
         SelfTest.check("tool remove: the nearest lane is taken out of the bundle",
                 !entity.bundle().set().contains(PipeType.FLUID) && entity.bundle().set().contains(PipeType.ITEM));
         SelfTest.check("tool remove: the pipe item of its tier comes back",
@@ -138,96 +137,63 @@ final class ToolSelfTest {
                 count(result, ModItems.SPEED_UPGRADE.get()) == 2 && count(result, ModItems.CAPACITY_UPGRADE.get()) == 1);
         SelfTest.check("tool remove: the bundle stays while another pipe is in it", !level.getBlockState(pos).isAir());
 
-        ConduitToolActions.Result last = ConduitToolActions.remove(level, pos, entity, PipeType.ITEM, false);
+        PipeToolActions.Result last = PipeToolActions.remove(level, pos, entity, PipeType.ITEM);
         SelfTest.check("tool remove: taking the last pipe removes the block", level.getBlockState(pos).isAir());
         SelfTest.check("tool remove: the last pipe's item comes back",
                 count(last, ModItems.pipe(PipeType.ITEM, Tier.GOLD).get()) == 1);
     }
 
-    private static void checkRemoveWholeBundle() {
-        BlockPos pos = new BlockPos(X, 254, Z);
-        ConduitBundleBlockEntity entity = place(pos, PipeType.FLUID, Tier.IRON);
-        entity.addPipe(PipeType.ENERGY, Tier.DIAMOND);
-        entity.addPipe(PipeType.ME, Tier.IRON);
-        entity.bundle().addUpgrade(PipeType.ENERGY.lane(), PipeUpgrades.Kind.CAPACITY);
-
-        ConduitToolActions.Result result = ConduitToolActions.remove(level, pos, entity, PipeType.FLUID, true);
-        SelfTest.check("tool remove: sneaking takes the whole bundle", level.getBlockState(pos).isAir());
-        SelfTest.check("tool remove: sneaking returns every pipe",
-                count(result, ModItems.pipe(PipeType.FLUID, Tier.IRON).get()) == 1
-                        && count(result, ModItems.pipe(PipeType.ENERGY, Tier.DIAMOND).get()) == 1
-                        && count(result, ModItems.pipe(PipeType.ME, Tier.IRON).get()) == 1);
-        SelfTest.check("tool remove: sneaking returns the upgrades too", count(result, ModItems.CAPACITY_UPGRADE.get()) == 1);
-    }
-
-    private static void checkRemoveRun() {
+    /** Two clicks lay a run; bundles on the way get the pipe, solid blocks stay, and it stops when the pipes run out. */
+    private static void checkBuild() {
         int y = 256;
-        // Five bundles in a row, all with fluid; the second and fourth also carry an item pipe.
-        for (int i = 0; i < 5; i++) {
-            ConduitBundleBlockEntity entity = place(new BlockPos(X + i, y, Z), PipeType.FLUID, Tier.IRON);
-            if (i % 2 == 1) {
-                entity.addPipe(PipeType.ITEM, Tier.IRON);
-            }
-        }
-        BlockPos beside = new BlockPos(X + 2, y, Z + 3);
-        place(beside, PipeType.FLUID, Tier.IRON);
+        PipeItem gold = ModItems.pipe(PipeType.FLUID, Tier.GOLD).get();
+        place(new BlockPos(X + 1, y, Z), PipeType.ITEM, Tier.IRON);
+        place(new BlockPos(X + 3, y, Z), PipeType.FLUID, Tier.IRON);
+        BlockPos stone = new BlockPos(X + 2, y, Z);
+        level.setBlock(stone, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
 
-        ItemStack tool = new ItemStack(ModItems.CONDUIT_TOOL.get());
-        ToolStackData.setMode(tool, ToolMode.REMOVE_RUN);
-        ConduitToolActions.Result start = ConduitToolActions.removeRun(level, tool, new BlockPos(X, y, Z), PipeType.FLUID);
-        SelfTest.check("tool run: the first use remembers the start",
-                "message.barelypipes.tool_run_start".equals(start.key()) && ToolStackData.runStart(tool) != null
-                        && ToolStackData.runStart(tool).pipe() == PipeType.FLUID);
-        SelfTest.check("tool run: the first use removes nothing", level.getBlockEntity(new BlockPos(X, y, Z)) != null);
+        ItemStack tool = new ItemStack(ModItems.PIPE_TOOL.get());
+        ToolStackData.setMode(tool, ToolMode.BUILD);
+        PipeToolActions.Result start = PipeToolActions.startRun(level, tool, new BlockPos(X, y, Z), gold);
+        SelfTest.check("tool build: the first use only marks the start", start.success()
+                && ToolStackData.runStart(tool) != null && level.getBlockState(new BlockPos(X, y, Z)).isAir());
+        PipeToolActions.Result end = PipeToolActions.finishRun(level, tool, new BlockPos(X + 4, y, Z),
+                PipeToolActions.Supply.UNLIMITED, pos -> true);
+        SelfTest.check("tool build: the second use lays the run", end.success() && Integer.valueOf(3).equals(end.args().get(0))
+                && hasPipe(new BlockPos(X, y, Z), PipeType.FLUID) && hasPipe(new BlockPos(X + 4, y, Z), PipeType.FLUID)
+                && bundleAt(new BlockPos(X, y, Z)).bundle().tier(PipeType.FLUID.lane()) == Tier.GOLD);
+        SelfTest.check("tool build: a bundle on the way gets the pipe beside its own",
+                hasPipe(new BlockPos(X + 1, y, Z), PipeType.FLUID) && hasPipe(new BlockPos(X + 1, y, Z), PipeType.ITEM));
+        SelfTest.check("tool build: a bundle that has the pipe keeps its own",
+                bundleAt(new BlockPos(X + 3, y, Z)).bundle().tier(PipeType.FLUID.lane()) == Tier.IRON);
+        SelfTest.check("tool build: a solid block is left alone", level.getBlockState(stone).is(Blocks.STONE));
+        SelfTest.check("tool build: the start is forgotten afterwards", ToolStackData.runStart(tool) == null);
 
-        ConduitToolActions.Result end = ConduitToolActions.removeRun(level, tool, new BlockPos(X + 4, y, Z), PipeType.ITEM);
-        boolean fluidGone = true;
-        for (int i = 0; i < 5; i++) {
-            ConduitBundleBlockEntity entity = bundleAt(new BlockPos(X + i, y, Z));
-            fluidGone &= entity == null || !entity.bundle().set().contains(PipeType.FLUID);
-        }
-        SelfTest.check("tool run: the remembered type is removed along the whole line", fluidGone);
-        SelfTest.check("tool run: the count of removed pipes is reported",
-                "message.barelypipes.tool_run_removed".equals(end.key()) && Integer.valueOf(5).equals(end.args().get(0)));
-        SelfTest.check("tool run: the removed pipes come back as items",
-                count(end, ModItems.pipe(PipeType.FLUID, Tier.IRON).get()) == 5);
-        SelfTest.check("tool run: bundles left empty are removed",
-                level.getBlockState(new BlockPos(X, y, Z)).isAir() && level.getBlockState(new BlockPos(X + 2, y, Z)).isAir()
-                        && level.getBlockState(new BlockPos(X + 4, y, Z)).isAir());
-        SelfTest.check("tool run: other pipe types in the run stay",
-                hasPipe(new BlockPos(X + 1, y, Z), PipeType.ITEM) && hasPipe(new BlockPos(X + 3, y, Z), PipeType.ITEM));
-        SelfTest.check("tool run: a bundle off the line is untouched", hasPipe(beside, PipeType.FLUID));
-        SelfTest.check("tool run: the remembered start is cleared afterwards", ToolStackData.runStart(tool) == null);
+        int dryY = y + 2;
+        List<ItemStack> inventory = new ArrayList<>(List.of(new ItemStack(gold, 2)));
+        PipeToolActions.startRun(level, tool, new BlockPos(X, dryY, Z), gold);
+        PipeToolActions.Result dry = PipeToolActions.finishRun(level, tool, new BlockPos(X + 3, dryY, Z), supplyOf(inventory), pos -> true);
+        SelfTest.check("tool build: the pipes come from the inventory and it stops when they run out",
+                Integer.valueOf(2).equals(dry.args().get(0)) && Integer.valueOf(4).equals(dry.args().get(1)) && inventory.get(0).isEmpty()
+                        && hasPipe(new BlockPos(X + 1, dryY, Z), PipeType.FLUID) && level.getBlockState(new BlockPos(X + 2, dryY, Z)).isAir());
 
-        // A pending start is dropped when the mode changes.
-        ConduitToolActions.removeRun(level, tool, beside, PipeType.FLUID);
-        boolean pending = ToolStackData.runStart(tool) != null;
-        ToolStackData.setMode(tool, ToolMode.EDIT);
-        SelfTest.check("tool run: changing the mode forgets a pending start", pending && ToolStackData.runStart(tool) == null);
-    }
-
-    private static void checkBadRuns() {
-        int y = 258;
-        for (int i = 0; i < 3; i++) {
-            place(new BlockPos(X + i, y, Z), PipeType.FLUID, Tier.IRON);
-        }
-        place(new BlockPos(X + 2, y, Z + 2), PipeType.FLUID, Tier.IRON);
-
-        ItemStack tool = new ItemStack(ModItems.CONDUIT_TOOL.get());
-        ToolStackData.setMode(tool, ToolMode.REMOVE_RUN);
-        ConduitToolActions.removeRun(level, tool, new BlockPos(X, y, Z), PipeType.FLUID);
-        ConduitToolActions.Result bent = ConduitToolActions.removeRun(level, tool, new BlockPos(X + 2, y, Z + 2), PipeType.FLUID);
-        SelfTest.check("tool run: a bent run is refused", !bent.success() && "message.barelypipes.tool_run_invalid".equals(bent.key()));
-        SelfTest.check("tool run: a refused run removes nothing",
-                hasPipe(new BlockPos(X, y, Z), PipeType.FLUID) && hasPipe(new BlockPos(X + 1, y, Z), PipeType.FLUID)
-                        && hasPipe(new BlockPos(X + 2, y, Z), PipeType.FLUID) && hasPipe(new BlockPos(X + 2, y, Z + 2), PipeType.FLUID));
-
-        ConduitToolActions.removeRun(level, tool, new BlockPos(X, y, Z), PipeType.FLUID);
-        BlockPos far = new BlockPos(X + RunPlanner.MAX_LENGTH, y, Z);
-        ConduitToolActions.Result tooLong = ConduitToolActions.removeRun(level, tool, far, PipeType.FLUID);
-        SelfTest.check("tool run: an overlong run is refused", !tooLong.success() && tooLong.items().isEmpty());
-        SelfTest.check("tool run: a refused run clears the start so the next use begins again",
-                ToolStackData.runStart(tool) == null && hasPipe(new BlockPos(X, y, Z), PipeType.FLUID));
+        PipeToolActions.startRun(level, tool, new BlockPos(X, dryY, Z), gold);
+        PipeToolActions.Result bent = PipeToolActions.finishRun(level, tool, new BlockPos(X + 2, dryY, Z + 2), PipeToolActions.Supply.UNLIMITED, pos -> true);
+        SelfTest.check("tool build: a bent run is refused", !bent.success() && "message.barelypipes.tool_run_invalid".equals(bent.key()));
+        PipeToolActions.startRun(level, tool, new BlockPos(X, dryY, Z), gold);
+        PipeToolActions.Result tooLong = PipeToolActions.finishRun(level, tool, new BlockPos(X + RunPlanner.MAX_LENGTH, dryY, Z),
+                PipeToolActions.Supply.UNLIMITED, pos -> true);
+        SelfTest.check("tool build: an overlong run is refused", !tooLong.success());
+        PipeToolActions.startRun(level, tool, new BlockPos(X + 5, dryY, Z), gold);
+        PipeToolActions.Result claimed = PipeToolActions.finishRun(level, tool, new BlockPos(X + 6, dryY, Z), PipeToolActions.Supply.UNLIMITED, pos -> false);
+        SelfTest.check("tool build: nothing is laid in someone's claim",
+                !claimed.success() && level.getBlockState(new BlockPos(X + 5, dryY, Z)).isAir());
+        PipeToolActions.startRun(level, tool, new BlockPos(X, dryY, Z), gold);
+        PipeToolActions.cancelRun(tool);
+        SelfTest.check("tool build: a started run can be canceled", ToolStackData.runStart(tool) == null);
+        PipeToolActions.startRun(level, tool, new BlockPos(X, dryY, Z), gold);
+        ToolStackData.setMode(tool, ToolMode.WRENCH);
+        SelfTest.check("tool build: changing the mode forgets a started run", ToolStackData.runStart(tool) == null);
     }
 
     /** A higher-tier pipe used on a bundle raises the pipe already there; nothing else does. */
@@ -242,9 +208,9 @@ final class ToolSelfTest {
         ItemStack wrongType = new ItemStack(ModItems.pipe(PipeType.ITEM, Tier.DIAMOND).get());
         ItemStack sameTier = new ItemStack(ModItems.pipe(PipeType.FLUID, Tier.IRON).get());
         ItemStack lowerTier = new ItemStack(ModItems.pipe(PipeType.FLUID, Tier.IRON).get());
-        ConduitToolActions.Result none = ConduitToolActions.upgradeTier(entity, PipeType.FLUID, wrongType, true);
-        ConduitToolActions.Result same = ConduitToolActions.upgradeTier(entity, PipeType.FLUID, sameTier, true);
-        ConduitToolActions.Result lower = ConduitToolActions.upgradeTier(entity, PipeType.FLUID, lowerTier, true);
+        PipeToolActions.Result none = PipeToolActions.upgradeTier(entity, PipeType.FLUID, wrongType, true);
+        PipeToolActions.Result same = PipeToolActions.upgradeTier(entity, PipeType.FLUID, sameTier, true);
+        PipeToolActions.Result lower = PipeToolActions.upgradeTier(entity, PipeType.FLUID, lowerTier, true);
         SelfTest.check("pipe tier: the same or a lower tier, or another kind, changes nothing",
                 !none.success() && !same.success() && !lower.success()
                         && "message.barelypipes.pipe_tier_not_higher".equals(lower.key())
@@ -252,7 +218,7 @@ final class ToolSelfTest {
                         && wrongType.getCount() == 1 && sameTier.getCount() == 1 && lowerTier.getCount() == 1);
 
         ItemStack held = new ItemStack(ModItems.pipe(PipeType.FLUID, Tier.DIAMOND).get(), 2);
-        ConduitToolActions.Result result = ConduitToolActions.upgradeTier(entity, PipeType.FLUID, held, true);
+        PipeToolActions.Result result = PipeToolActions.upgradeTier(entity, PipeType.FLUID, held, true);
         SelfTest.check("pipe tier: a higher tier is taken, more than one step at once", result.success() && entity.bundle().tier(lane) == Tier.DIAMOND);
         SelfTest.check("pipe tier: the face modes are kept", entity.bundle().mode(lane, Face.NORTH) == ConnectionMode.EXPORT);
         SelfTest.check("pipe tier: the upgrades stay installed",
@@ -263,128 +229,52 @@ final class ToolSelfTest {
         // Creative mode uses nothing up, and a kind the bundle lacks is still simply added.
         ConduitBundleBlockEntity second = place(new BlockPos(X, 262, Z), PipeType.ITEM, Tier.IRON);
         ItemStack gold = new ItemStack(ModItems.pipe(PipeType.ITEM, Tier.GOLD).get());
-        ConduitToolActions.upgradeTier(second, PipeType.ITEM, gold, false);
+        PipeToolActions.upgradeTier(second, PipeType.ITEM, gold, false);
         SelfTest.check("pipe tier: creative mode keeps the held pipe", second.bundle().tier(PipeType.ITEM.lane()) == Tier.GOLD && gold.getCount() == 1);
         SelfTest.check("pipe tier: a missing kind is still added as a new pipe", second.addPipe(PipeType.ENERGY, Tier.IRON)
                 && second.bundle().tier(PipeType.ENERGY.lane()) == Tier.IRON);
     }
 
-    private static void checkCopyPaste() {
-        BlockPos sourcePos = new BlockPos(X, 264, Z);
-        ConduitBundleBlockEntity source = place(sourcePos, PipeType.FLUID, Tier.IRON);
-        source.addPipe(PipeType.ITEM, Tier.IRON);
-        source.bundle().setMode(PipeType.FLUID.lane(), Face.NORTH, ConnectionMode.EXPORT);
-        source.bundle().setMode(PipeType.FLUID.lane(), Face.EAST, ConnectionMode.IMPORT);
-        source.bundle().setMode(PipeType.ITEM.lane(), Face.SOUTH, ConnectionMode.OFF);
-        source.bundle().setDistribution(PipeType.FLUID.lane(), DistributionMode.LAST_TO_FIRST);
-
-        BlockPos targetPos = new BlockPos(X, 266, Z);
-        ConduitBundleBlockEntity target = place(targetPos, PipeType.FLUID, Tier.IRON);
-        target.addPipe(PipeType.ENERGY, Tier.IRON);
-
-        ItemStack tool = new ItemStack(ModItems.CONDUIT_TOOL.get());
-        int[] untouched = target.bundle().serialize();
-        ConduitToolActions.Result nothing = ConduitToolActions.paste(tool, target);
-        SelfTest.check("tool paste: with nothing copied nothing changes",
-                !nothing.success() && "message.barelypipes.tool_nothing_copied".equals(nothing.key())
-                        && Arrays.equals(untouched, target.bundle().serialize()));
-
-        ConduitToolActions.Result copied = ConduitToolActions.copy(tool, source);
-        SelfTest.check("tool copy: the bundle's state is stored on the tool",
-                copied.success() && Arrays.equals(ToolStackData.copiedBundle(tool), source.bundle().serialize()));
-
-        ConduitToolActions.Result pasted = ConduitToolActions.paste(tool, target);
-        int fluid = PipeType.FLUID.lane();
-        SelfTest.check("tool paste: modes land on the shared pipe",
-                target.bundle().mode(fluid, Face.NORTH) == ConnectionMode.EXPORT
-                        && target.bundle().mode(fluid, Face.EAST) == ConnectionMode.IMPORT);
-        SelfTest.check("tool paste: the distribution mode is applied",
-                target.bundle().distribution(fluid) == DistributionMode.LAST_TO_FIRST);
-        SelfTest.check("tool paste: only the shared pipe is counted as changed", Integer.valueOf(1).equals(pasted.args().get(0)));
-        SelfTest.check("tool paste: pipes the copy does not have are left alone",
-                target.bundle().mode(PipeType.ENERGY.lane(), Face.NORTH) == ConnectionMode.OPEN
-                        && !target.bundle().set().contains(PipeType.ITEM));
-        SelfTest.check("tool paste: tiers are not copied", target.bundle().tier(fluid) == Tier.IRON);
-        SelfTest.check("tool copy: copying leaves the source as it was",
-                source.bundle().mode(fluid, Face.NORTH) == ConnectionMode.EXPORT && source.bundle().set().contains(PipeType.ITEM));
-    }
-
-    /** A paste adds the pipes the bundle lacks, at the copy's tier and with its upgrades, from the supply. */
-    private static void checkPasteAddsPipes() {
-        int y = 272;
-        ConduitBundleBlockEntity source = place(new BlockPos(X, y, Z), PipeType.FLUID, Tier.GOLD);
-        source.addPipe(PipeType.ITEM, Tier.IRON);
+    /** Connector settings go from one connector to another of the same kind of pipe, with the upgrades they need from the supply. */
+    private static void checkSettings() {
         int item = PipeType.ITEM.lane();
-        source.bundle().addUpgrade(item, PipeUpgrades.Kind.SPEED);
-        source.bundle().setMode(item, Face.UP, ConnectionMode.EXPORT);
-        ItemStack tool = new ItemStack(ModItems.CONDUIT_TOOL.get());
-        ConduitToolActions.copy(tool, source);
+        ConduitBundleBlockEntity source = place(new BlockPos(X, 264, Z), PipeType.ITEM, Tier.GOLD);
+        source.bundle().setMode(item, Face.NORTH, ConnectionMode.EXPORT);
+        source.bundle().setDistribution(item, DistributionMode.LAST_TO_FIRST);
+        source.endpoints().install(item, Face.NORTH, EndpointSettings.Upgrade.FILTER);
+        source.endpoints().install(item, Face.NORTH, EndpointSettings.Upgrade.PRIORITY);
+        source.endpoints().filter(item, Face.NORTH).setEntry(0, "minecraft:diamond");
+        source.endpoints().setPriority(item, Face.NORTH, 4);
+        ConduitBundleBlockEntity target = place(new BlockPos(X, 266, Z), PipeType.ITEM, Tier.IRON);
+        target.addPipe(PipeType.FLUID, Tier.IRON);
 
-        ConduitBundleBlockEntity target = place(new BlockPos(X + 3, y, Z), PipeType.FLUID, Tier.IRON);
-        List<ItemStack> inventory = new ArrayList<>(List.of(
-                new ItemStack(ModItems.pipe(PipeType.ITEM, Tier.IRON).get()), new ItemStack(ModItems.SPEED_UPGRADE.get(), 3)));
-        ConduitToolActions.Result result = ConduitToolActions.paste(tool, target, supplyOf(inventory));
-        SelfTest.check("tool paste: a pipe the bundle lacks is added at the copied tier",
-                "message.barelypipes.tool_pasted_added".equals(result.key()) && target.bundle().set().contains(PipeType.ITEM)
-                        && target.bundle().tier(item) == Tier.IRON);
-        SelfTest.check("tool paste: the added pipe gets the copied upgrades and modes",
-                target.bundle().speedUpgrades(item) == 1 && target.bundle().mode(item, Face.UP) == ConnectionMode.EXPORT);
-        SelfTest.check("tool paste: the pipe and upgrade are taken from the supply",
-                inventory.get(0).isEmpty() && inventory.get(1).getCount() == 2);
-        SelfTest.check("tool paste: a pipe the bundle already has keeps its tier",
-                target.bundle().tier(PipeType.FLUID.lane()) == Tier.IRON);
+        ItemStack tool = new ItemStack(ModItems.PIPE_TOOL.get());
+        int[] untouched = target.bundle().serialize();
+        PipeToolActions.Result nothing = PipeToolActions.paste(tool, target, PipeType.ITEM, Face.EAST, PipeToolActions.Supply.UNLIMITED);
+        SelfTest.check("tool settings: with nothing copied nothing changes", !nothing.success()
+                && "message.barelypipes.tool_nothing_copied".equals(nothing.key()) && Arrays.equals(untouched, target.bundle().serialize()));
 
-        ConduitBundleBlockEntity poor = place(new BlockPos(X + 6, y, Z), PipeType.FLUID, Tier.IRON);
-        ConduitToolActions.Result missing = ConduitToolActions.paste(tool, poor, supplyOf(new ArrayList<>()));
-        SelfTest.check("tool paste: a pipe missing from the supply is reported and not added",
-                "message.barelypipes.tool_pasted_missing".equals(missing.key()) && Integer.valueOf(1).equals(missing.args().get(2))
-                        && !poor.bundle().set().contains(PipeType.ITEM));
-    }
+        SelfTest.check("tool settings: a copy is kept on the tool", PipeToolActions.copy(tool, source, PipeType.ITEM, Face.NORTH).success()
+                && ToolStackData.copied(tool) != null && ToolStackData.copied(tool.copy()).priority() == 4);
+        PipeToolActions.Result wrong = PipeToolActions.paste(tool, target, PipeType.FLUID, Face.EAST, PipeToolActions.Supply.UNLIMITED);
+        SelfTest.check("tool settings: another kind of pipe does not take them",
+                !wrong.success() && Arrays.equals(untouched, target.bundle().serialize()));
 
-    /** Sneak-use twice in paste mode: the copy is pasted onto every bundle and free spot of the line. */
-    private static void checkPasteRun() {
-        int y = 274;
-        ConduitBundleBlockEntity source = place(new BlockPos(X, y - 2, Z + 4), PipeType.FLUID, Tier.GOLD);
-        source.addPipe(PipeType.ITEM, Tier.IRON);
-        source.bundle().setMode(PipeType.ITEM.lane(), Face.UP, ConnectionMode.EXPORT);
-        ItemStack tool = new ItemStack(ModItems.CONDUIT_TOOL.get());
-        ConduitToolActions.copy(tool, source);
-        ToolStackData.setMode(tool, ToolMode.PASTE);
-
-        place(new BlockPos(X, y, Z), PipeType.ENERGY, Tier.IRON);
-        BlockPos stone = new BlockPos(X + 2, y, Z);
-        level.setBlock(stone, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-
-        ConduitToolActions.Result start = ConduitToolActions.pasteRun(level, tool, new BlockPos(X, y, Z),
-                ConduitToolActions.Supply.UNLIMITED);
-        SelfTest.check("tool paste run: the first sneak-use only marks the start",
-                "message.barelypipes.tool_paste_run_start".equals(start.key()) && !hasPipe(new BlockPos(X, y, Z), PipeType.FLUID));
-        ConduitToolActions.Result run = ConduitToolActions.pasteRun(level, tool, new BlockPos(X + 4, y, Z),
-                ConduitToolActions.Supply.UNLIMITED);
-        SelfTest.check("tool paste run: the run is pasted onto four spots, three of them new bundles",
-                "message.barelypipes.tool_paste_run".equals(run.key()) && Integer.valueOf(4).equals(run.args().get(0))
-                        && Integer.valueOf(3).equals(run.args().get(1)));
-        boolean everyBundle = true;
-        for (int i : new int[] {0, 1, 3, 4}) {
-            ConduitBundleBlockEntity entity = bundleAt(new BlockPos(X + i, y, Z));
-            everyBundle &= entity != null && entity.bundle().set().contains(PipeType.FLUID)
-                    && entity.bundle().set().contains(PipeType.ITEM)
-                    && entity.bundle().mode(PipeType.ITEM.lane(), Face.UP) == ConnectionMode.EXPORT;
-        }
-        SelfTest.check("tool paste run: every spot holds the copied pipes and modes", everyBundle
-                && bundleAt(new BlockPos(X + 1, y, Z)).bundle().tier(PipeType.FLUID.lane()) == Tier.GOLD);
-        SelfTest.check("tool paste run: a bundle already on the line keeps its own pipes",
-                hasPipe(new BlockPos(X, y, Z), PipeType.ENERGY));
-        SelfTest.check("tool paste run: a solid block on the line is left alone", level.getBlockState(stone).is(Blocks.STONE));
-
-        // With nothing to build from, empty spots stay empty.
-        int emptyY = y + 2;
-        ConduitToolActions.pasteRun(level, tool, new BlockPos(X, emptyY, Z), ConduitToolActions.Supply.NONE);
-        ConduitToolActions.Result dry = ConduitToolActions.pasteRun(level, tool, new BlockPos(X + 2, emptyY, Z),
-                ConduitToolActions.Supply.NONE);
-        SelfTest.check("tool paste run: without pipes in the supply no bundle is left behind",
-                !dry.success() && level.getBlockState(new BlockPos(X, emptyY, Z)).isAir()
-                        && level.getBlockState(new BlockPos(X + 1, emptyY, Z)).isAir());
+        List<ItemStack> inventory = new ArrayList<>(List.of(new ItemStack(ModItems.FILTER_UPGRADE.get(), 2)));
+        PipeToolActions.Result pasted = PipeToolActions.paste(tool, target, PipeType.ITEM, Face.EAST, supplyOf(inventory));
+        SelfTest.check("tool settings: the mode and the sharing land on the clicked connector",
+                target.bundle().mode(item, Face.EAST) == ConnectionMode.EXPORT && target.bundle().mode(item, Face.NORTH) == ConnectionMode.OPEN
+                        && target.bundle().distribution(item) == DistributionMode.LAST_TO_FIRST);
+        SelfTest.check("tool settings: a Filter upgrade comes from the inventory with its list", inventory.get(0).getCount() == 1
+                && target.endpoints().filter(item, Face.EAST) != null
+                && "minecraft:diamond".equals(target.endpoints().filter(item, Face.EAST).entry(0)));
+        SelfTest.check("tool settings: a missing Priority upgrade is skipped and named",
+                "message.barelypipes.tool_pasted_missing".equals(pasted.key())
+                        && !target.endpoints().has(item, Face.EAST, EndpointSettings.Upgrade.PRIORITY));
+        PipeToolActions.paste(tool, target, PipeType.ITEM, Face.EAST, supplyOf(inventory));
+        SelfTest.check("tool settings: an upgrade that is there is not taken again", inventory.get(0).getCount() == 1);
+        SelfTest.check("tool settings: tiers and pipes stay as they were",
+                target.bundle().tier(item) == Tier.IRON && target.bundle().set().contains(PipeType.FLUID));
     }
 
     /**
@@ -420,57 +310,40 @@ final class ToolSelfTest {
                         && bundleAt(pos.above()).bundle().tier(lane) == Tier.IRON);
     }
 
-    private static void checkInspect() {
-        // Fluid: a source tank, three bundles in a row, a sink at the end and a second sink beside the middle one.
+    /** The pipes between a full tank and an empty one show where the fluid goes; the outline covers the whole network. */
+    private static void checkNetwork() {
         int y = 268;
-        BlockPos sourceTank = new BlockPos(X, y, Z);
-        placeTank(sourceTank, 500);
+        placeTank(new BlockPos(X, y, Z), 500);
         placeTank(new BlockPos(X + 4, y, Z), 0);
-        placeTank(new BlockPos(X + 2, y, Z + 1), 0);
         for (int i = 1; i <= 3; i++) {
             place(new BlockPos(X + i, y, Z), PipeType.FLUID, Tier.IRON);
         }
+        place(new BlockPos(X + 2, y, Z + 1), PipeType.FLUID, Tier.IRON);
         setMode(new BlockPos(X + 1, y, Z), PipeType.FLUID, Face.WEST, ConnectionMode.IMPORT);
-        setMode(new BlockPos(X + 2, y, Z), PipeType.FLUID, Face.SOUTH, ConnectionMode.EXPORT);
         setMode(new BlockPos(X + 3, y, Z), PipeType.FLUID, Face.EAST, ConnectionMode.EXPORT);
+        for (int i = 1; i <= 3; i++) {
+            BlockPos pos = new BlockPos(X + i, y, Z);
+            ConduitBundleBlockEntity.serverTick(level, pos, level.getBlockState(pos), bundleAt(pos));
+        }
+        int lane = PipeType.FLUID.lane();
+        boolean through = true;
+        for (int i = 1; i <= 3; i++) {
+            BundleState bundle = bundleAt(new BlockPos(X + i, y, Z)).bundle();
+            through &= bundle.flow(lane, Face.WEST) == PipeFlow.IN && bundle.flow(lane, Face.EAST) == PipeFlow.OUT;
+        }
+        SelfTest.check("working pipes: every pipe between the tanks shows the way", through);
+        SelfTest.check("working pipes: a dead end shows nothing",
+                bundleAt(new BlockPos(X + 2, y, Z + 1)).bundle().flow(lane, Face.NORTH) == PipeFlow.NONE);
 
-        ConduitToolActions.Result result = ConduitToolActions.inspect(level, new BlockPos(X + 2, y, Z), PipeType.FLUID);
-        SelfTest.check("tool inspect: the report is the inspect message", result.success() && "message.barelypipes.tool_inspect".equals(result.key()));
-        SelfTest.check("tool inspect: it counts the bundles of the network", Integer.valueOf(3).equals(result.args().get(1)));
-        SelfTest.check("tool inspect: it counts one source", Integer.valueOf(1).equals(result.args().get(2)));
-        SelfTest.check("tool inspect: it counts two destinations", Integer.valueOf(2).equals(result.args().get(3)));
-        SelfTest.check("tool inspect: an iron fluid network is limited to 250 mB per tick",
-                speedKey(result).equals("message.barelypipes.tool_speed_milli") && speedArgs(result)[0].equals(250L));
+        List<BlockPos> members = PipeToolActions.networkMembers(level, new BlockPos(X + 2, y, Z), PipeType.FLUID);
+        SelfTest.check("tool outline: it covers every bundle of the network",
+                members.size() == 4 && members.contains(new BlockPos(X + 1, y, Z)) && members.contains(new BlockPos(X + 3, y, Z)));
+        SelfTest.check("tool outline: neighbors share their corners", OutlineParticles.corners(List.of(new BlockPos(X, y, Z))).size() == 8
+                && OutlineParticles.corners(List.of(new BlockPos(X, y, Z), new BlockPos(X + 1, y, Z))).size() == 12);
+        SelfTest.check("tool outline: a pipe in no network has none",
+                PipeToolActions.networkMembers(level, new BlockPos(X, y, Z), PipeType.FLUID).isEmpty());
 
-        ConduitToolActions.Result fromEnd = ConduitToolActions.inspect(level, new BlockPos(X + 1, y, Z), PipeType.FLUID);
-        SelfTest.check("tool inspect: any bundle of the network gives the same answer",
-                fromEnd.args().get(1).equals(result.args().get(1)) && fromEnd.args().get(3).equals(result.args().get(3)));
-
-        // The outline: every bundle of the network, and the edges two neighbors share drawn once.
-        List<BlockPos> members = ConduitToolActions.networkMembers(level, new BlockPos(X + 2, y, Z), PipeType.FLUID);
-        SelfTest.check("tool inspect: the outline covers every bundle of the network",
-                members.size() == 3 && members.contains(new BlockPos(X + 1, y, Z)) && members.contains(new BlockPos(X + 3, y, Z)));
-        // A block's outline at half a block has its 8 corners and 12 edge middles; three in a row share two faces.
-        SelfTest.check("tool inspect: the outline of one block has 20 points, three in a row 44",
-                OutlineParticles.blockOutlines(List.of(new BlockPos(X, y, Z))).size() == 20
-                        && OutlineParticles.blockOutlines(members).size() == 44);
-        SelfTest.check("tool inspect: a pipe in no network has no outline",
-                ConduitToolActions.networkMembers(level, new BlockPos(X, y, Z), PipeType.FLUID).isEmpty());
-
-        // Items: one bundle with a chest it pulls from.
-        int itemY = 270;
-        BlockPos chest = new BlockPos(X, itemY, Z);
-        level.setBlock(chest, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
-        BlockPos itemBundle = new BlockPos(X + 1, itemY, Z);
-        place(itemBundle, PipeType.ITEM, Tier.IRON);
-        setMode(itemBundle, PipeType.ITEM, Face.WEST, ConnectionMode.IMPORT);
-        ConduitToolActions.Result items = ConduitToolActions.inspect(level, itemBundle, PipeType.ITEM);
-        SelfTest.check("tool inspect: an item network reports its batch size and interval",
-                speedKey(items).equals("message.barelypipes.tool_speed_items") && speedArgs(items)[0].equals(4)
-                        && speedArgs(items)[1].equals(16));
-        SelfTest.check("tool inspect: a lone item bundle has one bundle and one source",
-                Integer.valueOf(1).equals(items.args().get(1)) && Integer.valueOf(1).equals(items.args().get(2))
-                        && Integer.valueOf(0).equals(items.args().get(3)));
+        SelfTest.check("pipe tool: an old wrench has no other use than to become the tool", ModItems.OLD_WRENCH.get() instanceof OldWrenchItem);
     }
 
     // --- Helpers -----------------------------------------------------------------------------
@@ -506,7 +379,7 @@ final class ToolSelfTest {
     }
 
     /** A supply that takes from a list of stacks, the way a player's inventory would. */
-    private static ConduitToolActions.Supply supplyOf(List<ItemStack> stacks) {
+    private static PipeToolActions.Supply supplyOf(List<ItemStack> stacks) {
         return item -> {
             for (ItemStack stack : stacks) {
                 if (stack.is(item)) {
@@ -519,7 +392,7 @@ final class ToolSelfTest {
     }
 
     /** How many of one item a result hands back, over all its stacks. */
-    private static int count(ConduitToolActions.Result result, Item item) {
+    private static int count(PipeToolActions.Result result, Item item) {
         int total = 0;
         for (ItemStack stack : result.items()) {
             if (stack.is(item)) {
@@ -529,16 +402,7 @@ final class ToolSelfTest {
         return total;
     }
 
-    /** The last argument of an inspect result is the speed component. */
-    private static String speedKey(ConduitToolActions.Result result) {
-        return ((TranslatableContents) speed(result).getContents()).getKey();
-    }
-
-    private static Object[] speedArgs(ConduitToolActions.Result result) {
-        return ((TranslatableContents) speed(result).getContents()).getArgs();
-    }
-
-    private static Component speed(ConduitToolActions.Result result) {
+    private static Component speed(PipeToolActions.Result result) {
         List<Object> args = result.args();
         return (Component) args.get(args.size() - 1);
     }

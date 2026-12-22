@@ -46,7 +46,7 @@ The gas pipe carries Mekanism chemicals through a soft dependency. `MekanismComp
 
 ## Items
 
-Pipes (one item per pipe type and tier), Pipe Wrench (was Flux Wrench), Conduit Tool, Speed, Capacity, Filter and Priority
+Pipes (one item per pipe type and tier), Pipe Tool (id `conduit_tool`; the old `pipe_wrench` turns into it), Speed, Capacity, Filter and Priority
 Upgrades. Recipes use vanilla ingredients only (ME pipes are conditional on AE2).
 
 ## Layout

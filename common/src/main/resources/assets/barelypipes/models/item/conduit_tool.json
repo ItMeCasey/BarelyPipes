@@ -2,5 +2,19 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "barelypipes:item/conduit_tool"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "barelypipes:item/conduit_tool_settings"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "barelypipes:item/conduit_tool_build"
+    }
+  ]
 }

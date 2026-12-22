@@ -24,7 +24,7 @@ body:
       options:
         - A new kind of pipe
         - How an existing pipe moves things (tiers, modes, upgrades)
-        - The tools (Pipe Wrench, Conduit Tool)
+        - The Pipe Tool
         - Recipes and balance
         - Settings and config
         - Compatibility with another mod

@@ -6,9 +6,8 @@ import java.util.List;
 
 /**
  * Which pipe texture goes on which face of a conduit bundle. The textures (made by
- * {@code assets-src/tools/gen_pipe_textures.py}) are colored already and sized to their part, so
- * the model never tints, rotates or flips them: it only picks the file and, for arms, how much of
- * it to show.
+ * {@code scripts/make_textures.py}) are colored already and sized to their part, so the model
+ * never tints, rotates or flips them: it only picks the file.
  *
  * <p>Every pipe part has a V file, whose length runs down the texture, and an H file, whose length
  * runs across it. Which one a side face takes depends only on the pipe's axis and the face:
@@ -20,87 +19,75 @@ import java.util.List;
  *   z         | V        | (end)        | H
  * </pre>
  *
- * <p>Names are {@code pipe_<type>_<part>[_t1..t3]}: only fluid, item, energy and gas pipes have a tier suffix. The plug's glyph face is the same for every tier.
+ * <p>Names are {@code pipe_<type>_<part>[_t1..t3]}: only fluid, item, energy and gas pipes have a tier suffix.
  */
 public final class PipeTextures {
-    /** The longest arm, in pixels; an arm texture covers this length. */
-    public static final double ARM_LENGTH = 10.0;
+    /** The length of an arm, in pixels; an arm texture covers this length. */
+    public static final double ARM_LENGTH = 6.5;
 
-    /** The tiered parts of every pipe: arm, core and plug sides in both directions, and arm and core ends. */
-    public static final List<String> TIERED_PARTS = List.of("arm_v", "arm_h", "arm_end", "core_v", "core_h", "core_end", "plug_v", "plug_h");
-    /** The plug's glyph face, which shows what the pipe carries and has no tier. */
+    /** The parts every pipe has. */
+    private static final List<String> PARTS = List.of("arm_v", "arm_h", "arm_end", "core_v", "core_h", "core_end", "plug_v", "plug_h");
+    /** The working arms of a pipe whose contents move one way or the other. */
+    private static final List<String> FLOW_ARMS = List.of("arm_v_up", "arm_v_down", "arm_h_left", "arm_h_right");
+    /** The working arms of a pipe that has no direction. */
+    private static final List<String> ON_ARMS = List.of("arm_v_on", "arm_h_on");
+    /** The connector's glyph without chevrons: its end, a connector that is off, and the item icon. */
     public static final String PLUG_FACE = "plug";
-
-    /**
-     * The plug's glyph faces that carry arrows: the glyph with arrows in its side margins that point
-     * toward it (import, into the pipe), away from it (export, out of the pipe) or both (open).
-     */
-    public static final List<String> PLUG_ARROW_FACES = List.of("plug_import", "plug_export", "plug_open");
-
-    /**
-     * The arrow overlays laid over the four side faces of a plug that imports, exports or is open: chevrons pointing up, down,
-     * left or right in the texture, and chevrons both ways along the texture's height or width. They are the same for every pipe.
-     */
-    public static final List<String> PLUG_OVERLAYS = List.of("pipe_overlay_plug_up", "pipe_overlay_plug_down", "pipe_overlay_plug_left",
-            "pipe_overlay_plug_right", "pipe_overlay_plug_both_v", "pipe_overlay_plug_both_h");
+    /** The connector's glyph with chevrons beside it that point one way, or both ways when open. */
+    public static final List<String> PLUG_ARROW_FACES = List.of("plug_up", "plug_down", "plug_left", "plug_right", "plug_both_v", "plug_both_h");
 
     private PipeTextures() {
     }
 
     /**
-     * The overlay texture for one side face of a plug, or {@code null} when the face takes none (the plug's own end, or a
-     * connection that is off). On a side face the plug's axis runs along the texture's height (V) or its width (H), the same
-     * split as {@link #vertical}; the chevrons point into the pipe for import, out of it for export and both ways when open.
+     * The part for one side face of a plug: the glyph with chevrons that point into the pipe for a mode that pulls, out of it
+     * for one that pushes and both ways when open; the plain glyph when the connection is off or the pipe has no direction.
      *
-     * @param plugFace the face the plug sits on (its arm and neighbor are that way, the core the other)
-     * @param side one of the plug's four side faces
+     * @param plugFace the face the plug sits on (its neighbor is that way, the core the other)
+     * @param side     one of the plug's four side faces
+     * @return the part, or {@code null} for the plug's two ends
      */
-    public static String plugOverlay(Face plugFace, Face side, ConnectionMode mode) {
-        if (mode != ConnectionMode.IMPORT && mode != ConnectionMode.EXPORT && mode != ConnectionMode.OPEN) {
-            return null;
-        }
+    public static String plugSide(PipeType type, Face plugFace, Face side, ConnectionMode mode) {
         int axis = ConduitLayout.axisOf(plugFace);
-        if (ConduitLayout.axisOf(side) == axis) {
+        if (isEnd(axis, side)) {
             return null;
         }
-        boolean alongHeight = vertical(axis, side);
-        if (mode == ConnectionMode.OPEN) {
-            return alongHeight ? PLUG_OVERLAYS.get(4) : PLUG_OVERLAYS.get(5);
-        }
-        int outward = axis == 0 ? plugFace.stepX() : axis == 1 ? plugFace.stepY() : plugFace.stepZ();
-        int arrow = mode == ConnectionMode.EXPORT ? outward : -outward;
-        // Which way along the pipe axis the texture's top (V) or its right edge (H) points on this face (the default face UVs).
-        int towardTextureTop = switch (side) {
-            case UP -> -1;
-            case DOWN -> 1;
-            default -> 1;
-        };
-        int towardTextureRight = switch (side) {
-            case WEST -> 1;
-            case EAST -> -1;
-            case NORTH -> -1;
-            default -> 1;
-        };
-        if (alongHeight) {
-            return arrow == towardTextureTop ? PLUG_OVERLAYS.get(0) : PLUG_OVERLAYS.get(1);
-        }
-        return arrow == towardTextureRight ? PLUG_OVERLAYS.get(3) : PLUG_OVERLAYS.get(2);
-    }
-
-    /**
-     * The glyph face a plug takes for the pipe's mode at that face: arrows for import, export and
-     * open, the plain glyph for off (and for anything else, which has no plug).
-     */
-    public static String plugFace(ConnectionMode mode) {
-        if (mode == null) {
+        if (type == PipeType.ME || type == PipeType.DENSE_ME || mode == null) {
             return PLUG_FACE;
         }
         return switch (mode) {
-            case IMPORT -> PLUG_ARROW_FACES.get(0);
-            case EXPORT -> PLUG_ARROW_FACES.get(1);
-            case OPEN -> PLUG_ARROW_FACES.get(2);
+            case OPEN -> vertical(axis, side) ? "plug_both_v" : "plug_both_h";
+            case EXPORT -> "plug_" + way(plugFace, side);
+            case IMPORT -> "plug_" + way(plugFace.opposite(), side);
             default -> PLUG_FACE;
         };
+    }
+
+    /** The part for one side face of an arm, by what moves through it. */
+    public static String armSide(PipeType type, Face armFace, Face side, PipeFlow flow) {
+        String plain = vertical(ConduitLayout.axisOf(armFace), side) ? "arm_v" : "arm_h";
+        if (flow == PipeFlow.NONE) {
+            return plain;
+        }
+        if (!hasDirection(type)) {
+            return plain + "_on";
+        }
+        return flow == PipeFlow.ON ? plain : plain + "_" + way(flow == PipeFlow.OUT ? armFace : armFace.opposite(), side);
+    }
+
+    /** Whether a working pipe of this type shows which way its contents move. */
+    public static boolean hasDirection(PipeType type) {
+        return tiered(type);
+    }
+
+    /** Where a direction points in the texture of a side face: up, down, left or right (the default face UVs). */
+    private static String way(Face toward, Face side) {
+        boolean positive = toward.stepX() + toward.stepY() + toward.stepZ() > 0;
+        if (vertical(ConduitLayout.axisOf(toward), side)) {
+            // Seen from above, the texture's top is toward -z.
+            return positive != (side == Face.UP) ? "up" : "down";
+        }
+        return positive != (side == Face.EAST || side == Face.NORTH) ? "right" : "left";
     }
 
     /** Whether a pipe type comes in tiers; redstone, ME, dense ME and storage pipes have a single set. */
@@ -118,17 +105,16 @@ public final class PipeTextures {
     public static List<String> allNames() {
         List<String> names = new ArrayList<>();
         for (PipeType type : PipeType.values()) {
+            List<String> parts = new ArrayList<>(PARTS);
+            parts.addAll(hasDirection(type) ? FLOW_ARMS : ON_ARMS);
+            parts.add(PLUG_FACE);
+            parts.addAll(PLUG_ARROW_FACES);
             for (Tier tier : tiered(type) ? List.of(Tier.values()) : List.of(Tier.IRON)) {
-                for (String part : TIERED_PARTS) {
+                for (String part : parts) {
                     names.add(name(type, tier, part));
-                }
-                names.add(name(type, tier, PLUG_FACE));
-                for (String arrows : PLUG_ARROW_FACES) {
-                    names.add(name(type, tier, arrows));
                 }
             }
         }
-        names.addAll(PLUG_OVERLAYS);
         return names;
     }
 

@@ -14,6 +14,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 ART = HERE / "art"
+TEXTURES = ROOT / "common/src/main/resources/assets/barelypipes/textures"
 SITE = Path(r"G:\Other computers\My Computer\Projects\ItMeCasey\website\d-minimal\wiki")
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else SITE / "barelypipes"
 AF_VANILLA = SITE / "aeroflux" / "images" / "vanilla"
@@ -25,8 +26,8 @@ UNTIERED = ["redstone", "me", "dense_me", "storage"]
 
 def pipe_icon(kind, tier):
     suffix = f"_t{tier}" if tier else ""
-    arm = Image.open(ART / f"pipe_{kind}_arm_h{suffix}.png").convert("RGBA").crop((0, 0, 64, 16))
-    core = Image.open(ART / f"pipe_{kind}_core_h{suffix}.png").convert("RGBA").resize((24, 24), Image.NEAREST)
+    arm = Image.open(TEXTURES / "block" / f"pipe_{kind}_arm_h{suffix}.png").convert("RGBA").crop((0, 0, 64, 16))
+    core = Image.open(TEXTURES / "block" / f"pipe_{kind}_core_h{suffix}.png").convert("RGBA").resize((24, 24), Image.NEAREST)
     img = Image.new("RGBA", (64, 24), (0, 0, 0, 0))
     img.paste(arm, (0, 4))
     img.paste(core, (20, 0))
@@ -41,8 +42,8 @@ for kind in UNTIERED:
     pipe_icon(kind, 0).save(OUT / "images" / "pipe" / f"{kind}_pipe.png")
 
 (OUT / "images" / "item").mkdir(exist_ok=True)
-for name in ("pipe_wrench", "conduit_tool", "speed_upgrade", "capacity_upgrade", "filter_upgrade", "priority_upgrade"):
-    shutil.copyfile(ART / f"{name}.png", OUT / "images" / "item" / f"{name}.png")
+for name in ("conduit_tool", "speed_upgrade", "capacity_upgrade", "filter_upgrade", "priority_upgrade"):
+    shutil.copyfile(TEXTURES / "item" / f"{name}.png", OUT / "images" / "item" / f"{name}.png")
 
 (OUT / "images" / "vanilla").mkdir(exist_ok=True)
 for name in ("iron_ingot", "gold_ingot", "diamond", "redstone", "glass", "copper_ingot", "amethyst_shard", "paper", "comparator",

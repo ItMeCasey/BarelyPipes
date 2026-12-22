@@ -54,6 +54,11 @@ public final class Ae2Compat {
         }
     }
 
+    /** Whether a bundle's ME pipe is part of a network that has power and its channels. */
+    public static boolean working(@Nullable Object link) {
+        return LOADED && link != null && Hooks.working(link);
+    }
+
     /** Whether an ME pipe attaches to the block at {@code pos} on its given side: anything with an AE2 node there. */
     public static boolean attaches(Level level, BlockPos pos, Direction side) {
         return LOADED && Hooks.attaches(level, pos, side);
@@ -93,6 +98,10 @@ public final class Ae2Compat {
             if (link instanceof MeLink pipe) {
                 pipe.stop();
             }
+        }
+
+        static boolean working(Object link) {
+            return link instanceof MeLink pipe && pipe.working();
         }
 
         static boolean attaches(Level level, BlockPos pos, Direction side) {

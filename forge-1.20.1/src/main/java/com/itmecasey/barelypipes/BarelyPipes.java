@@ -1,15 +1,11 @@
 package com.itmecasey.barelypipes;
 
-import com.itmecasey.barelypipes.registry.ModBlockEntities;
-import com.itmecasey.barelypipes.registry.ModBlocks;
-import com.itmecasey.barelypipes.registry.ModCreativeTabs;
-import com.itmecasey.barelypipes.registry.ModItems;
-import com.itmecasey.barelypipes.registry.ModMenus;
+import com.itmecasey.barelypipes.client.ClientSetup;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 
 /** Entry point for Barely Pipes (Forge 1.20.1): seven pipes that share one bundle block. */
@@ -23,12 +19,10 @@ public class BarelyPipes {
 
     public BarelyPipes(FMLJavaModLoadingContext context) {
         IEventBus modEventBus = context.getModEventBus();
-        ModBlocks.register(modEventBus);
-        ModBlockEntities.register(modEventBus);
-        ModItems.register(modEventBus);
-        ModMenus.register(modEventBus);
-        ModCreativeTabs.register(modEventBus);
-        context.registerConfig(ModConfig.Type.COMMON, BarelyPipesConfig.SPEC);
+        PipesCommon.init();
+        if (FMLEnvironment.dist.isClient()) {
+            ClientSetup.init();
+        }
         if (System.getProperty("barelypipes.dev") != null) {
             // Development tools (test tank, self test) exist only in builds made with -PdevTools.
             try {
@@ -37,8 +31,6 @@ public class BarelyPipes {
                 LOGGER.warn("barelypipes.dev is set but this build has no development tools");
             }
         }
-        // Optional ModJS scripting: the global BarelyPipes, only when ModJS is installed (see docs/scripting.md).
-        com.itmecasey.barelypipes.core.script.ModJsBridge.install(com.itmecasey.barelypipes.core.script.PipeScripts.API);
         LOGGER.info("Barely Pipes loaded (Forge 1.20.1)");
     }
 }

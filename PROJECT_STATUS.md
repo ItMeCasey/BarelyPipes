@@ -1,14 +1,14 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-13
-Summary: Barely Pipes 2026.11.6 is built and checked locally on the reference module (optional ModJS scripting on all ten builds and the hint text removed) but not yet pushed, tagged or released; 2026.11.5 is the last release (26.3 only), and the changed pipe screen was seen in a client on NeoForge 26.2.
+Updated: 2026-12-22
+Summary: Barely Pipes 2026.12.2 (on Barely Core, gunmetal look, working animation, one Pipe Tool) passes its tests on all ten builds and is being released.
 Spend: none
 
 ## Foundation
 - [x] Repository, layout and Gradle builds for all ten loader and version targets (Forge and NeoForge on 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3; `./gradlew build` exits 0 in each) (w:5)
 - [x] Seven-lane pipe bundle core in common/ with three tiers and 126 unit tests (passing in every module) (w:4)
-- [x] Approved generated pipe textures wired in, plus 48 plug arrow textures from scripts/gen_plug_arrows.py (w:3)
-- [x] Recipes, lang and item models written by scripts/make_assets.py (w:2)
+- [x] Pipe textures drawn by scripts/make_textures.py from Barely Core's glyphs (w:3)
+- [x] Recipes and item models written by scripts/make_assets.py; the lang file is kept by hand (w:2)
 
 ## Pipes
 - [x] Item, fluid, energy and redstone pipes (headless self test: transfer, modes, distribution, upgrades, filter, priority, tools, pipe screen server side) (w:5)
@@ -58,7 +58,20 @@ Spend: none
 - [x] Scripting docs: docs/scripting.md, wiki page scripting in the draft folder with its nav entry (not deployed), one feature line in the CurseForge description (w:1)
 - [x] Hints removed from the game: 23 lang keys and the code behind them (button description tooltips, filter and priority place hints, filter slot hints, Storage Pipe item description, upgrade count line), two Conduit Tool messages shortened, parentheticals dropped from two filter look-at lines; a unit test keeps hint keys and instruction phrases out of the lang file; all ten builds compile (w:3)
 - [x] Pipe screen without hints seen in a real client on NeoForge 26.2: the screen with glyph buttons only and hover frames showing name-only tooltips on a face mode button, a distribution button and the filter place (docs/frames/viewers/neoforge-26.2/pipe_screen_no_hints.png and hints4_hover_*.png; the dev tour opens the screen once the pipe is within reach of the player) (w:1)
-- [ ] 2026.11.6 pushed, CI green on the changed builds (all ten), tagged and uploaded (PM; all ten modules are at 2026.11.6) (w:2)
+- [x] 2026.11.6 pushed and tagged v2026.11.6 (w:2)
 
 ## Fixes
-- [~] 2026.12.1: inventory item tooltips in the pipe screen on 1.21.1 and 1.20.1; compiled (NeoForge 1.20.1 not compiled here), not tried in a client, not released (w:1)
+- [x] 2026.12.1: inventory item tooltips in the pipe screen on 1.21.1 and 1.20.1; part of 2026.12.2 (w:1)
+
+## 2026.12.2: Barely Core, new look, one tool (Casey, 2026-12-21)
+- [x] Registration, menus, screens, config, storage and events go through Barely Core 2026.12.21; scripts/check_core_usage.py passes with four listed exceptions for AE2 and Mekanism (w:5)
+- [x] Pipe menus rebuilt as Core windows with Core glyphs, opened from the connector; seen in a client on NeoForge 26.3 (w:4)
+- [x] Gunmetal look: type as trim, tier as window and glyph color, connectors with chevrons, connector item icons; seen in a client on NeoForge 26.3 (w:3)
+- [x] Working pipes: FlowPaths and FlowTracker find the arms in use, only changes are sent; self tested on all ten builds, the item pipe's moving light seen in a client on NeoForge 26.3 (w:4)
+- [x] Pipe Tool with Wrench, Settings and Build; old wrenches turn into it; self tested on all ten builds, modes, icon colors and outline seen in a client on NeoForge 26.3 (w:4)
+- [x] All ten builds compile, pass the unit tests and the headless self test (202 to 222 checks) (w:3)
+- [ ] ME sparkles with a powered AE2 network and the gas pipe's light with Mekanism seen in a client (w:1)
+- [ ] The new look and tool seen in a client on the other nine builds (w:2)
+- [ ] 2026.12.2 pushed, CI green, tagged and uploaded (w:2)
+- [ ] Wiki pages updated for the Pipe Tool, the swapped names and the new look (w:2)
+- [ ] CurseForge description and the gallery pictures with the new look (w:2)

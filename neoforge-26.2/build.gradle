@@ -19,7 +19,7 @@ sourceSets {
         java.srcDir '../common/src/test/java'
     }
     main {
-        java.srcDir "../common/src/main/java"
+        java.srcDirs '../common/src/main/java', '../shared/src/main/java', '../version-26.x/src/main/java', '../version-26.1/src/main/java'
         resources.srcDir "../common/src/main/resources"
     }
 }
@@ -57,7 +57,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     var replaceProperties = [
         minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
         neo_version_range: neo_version_range, loader_version_range: loader_version_range,
-        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        barelycore_version: barelycore_version, mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
         mod_authors: mod_authors, mod_description: mod_description,
     ]
     inputs.properties replaceProperties
@@ -84,7 +84,7 @@ tasks.withType(Test).configureEach {
 if (project.hasProperty('devTools')) {
     // BarelyStorage as a real mod in the dev run, for the storage pipe checks.
     dependencies { runtimeOnly 'com.itmecasey:barelystorage:26.2-neoforge-2026.11.5' }
-    sourceSets.main.java.srcDir 'src/dev/java'
+    sourceSets.main.java.srcDirs '../version-26.x/src/dev/java', '../version-26.x/src/dev-26.2/java'
     sourceSets.main.resources.srcDir 'src/dev/resources'
 }
 
@@ -164,4 +164,9 @@ if (project.hasProperty('devTools') && project.hasProperty('lookmod')) {
         runtimeOnly "maven.modrinth:badpackets:oPDewtRE"
     }
     }
+}
+
+// Barely Core is a required dependency: registration, menus, screens, config, storage and events go through it.
+dependencies {
+    implementation "com.itmecasey:barelycore:${minecraft_version}-neoforge-${barelycore_version}"
 }

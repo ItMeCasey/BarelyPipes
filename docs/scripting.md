@@ -29,7 +29,8 @@ A network snapshot has `dimension()`, `type()`, `tier()` (the slowest pipe in it
 tiers), `leader()`, `bundleCount()`, `bundles()`, `contains(x, y, z)`, `endpoints()`, `sources()` (faces the network takes from),
 `destinations()` (faces it gives to), `amountPerTick()`, `ticksPerOperation()`, `itemsPerOperation()`, `truncated()`, `moved()` (items,
 mB or FE moved since it was first seen) and `lastResource()`. A position has `x()`, `y()`, `z()`. An endpoint has `bundle()`, `face()`,
-`machine()`, `mode()` (`import`, `export`, `open`), `pulls()`, `pushes()` and `priority()`.
+`machine()`, `mode()` (`import`, `export`, `open`), `pulls()`, `pushes()` and `priority()`. In scripts `import` means the network takes from the
+block and `export` that it gives to it; the pipe screen names the same two from the block's side, so it shows them the other way around.
 
 Nothing is recorded until a script uses the API (or ModJS is installed), so a game without scripts pays for one boolean check per
 network rebuild and per tick. Snapshots are rebuilt every 10 ticks for loaded networks; a network that is no longer ticking drops
