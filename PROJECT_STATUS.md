@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-22
-Summary: Barely Pipes 2026.12.2 (on Barely Core, gunmetal look, working animation, one Pipe Tool) passes its tests on all ten builds and is being released.
+Summary: Barely Pipes 2026.12.2 (on Barely Core, gunmetal look, working animation, one Pipe Tool) is released on GitHub, the droplet Maven and CurseForge in ten builds.
 Spend: none
 
 ## Foundation
@@ -71,7 +71,8 @@ Spend: none
 - [x] Pipe Tool with Wrench, Settings and Build; old wrenches turn into it; self tested on all ten builds, modes, icon colors and outline seen in a client on NeoForge 26.3 (w:4)
 - [x] All ten builds compile, pass the unit tests and the headless self test (202 to 222 checks) (w:3)
 - [ ] ME sparkles with a powered AE2 network and the gas pipe's light with Mekanism seen in a client (w:1)
-- [ ] The new look and tool seen in a client on the other nine builds (w:2)
-- [ ] 2026.12.2 pushed, CI green, tagged and uploaded (w:2)
-- [ ] Wiki pages updated for the Pipe Tool, the swapped names and the new look (w:2)
-- [ ] CurseForge description and the gallery pictures with the new look (w:2)
+- [~] The new look and tool seen in a client: Forge 26.3 and 1.20.1 and NeoForge 1.21.1 done, the other seven not (w:2)
+- [x] 2026.12.2 pushed, CI green, tagged and uploaded: ten files live on CurseForge (w:2)
+- [x] Wiki pages updated for the Pipe Tool, the swapped names and the new look (w:2)
+- [x] CurseForge description updated (w:1)
+- [ ] Gallery pictures, banner and wiki feature pictures with the new look (w:2)
