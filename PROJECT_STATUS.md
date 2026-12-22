@@ -75,4 +75,5 @@ Spend: none
 - [x] 2026.12.2 pushed, CI green, tagged and uploaded: ten files live on CurseForge (w:2)
 - [x] Wiki pages updated for the Pipe Tool, the swapped names and the new look (w:2)
 - [x] CurseForge description updated (w:1)
-- [ ] Gallery pictures, banner and wiki feature pictures with the new look (w:2)
+- [x] New banner, section headers and CurseForge description (w:1)
+- [ ] Gallery, icon and wiki feature pictures with the new look (w:2)
