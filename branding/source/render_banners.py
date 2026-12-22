@@ -14,14 +14,10 @@ OUT = HERE.parent / "banners"
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PROFILE = tempfile.mkdtemp(prefix="barelypipes-chrome-")
 
-# name: (width, height, device scale). Description images are small and rendered at 2x so they
-# stay sharp; gallery images are full size.
+# name: (width, height, device scale). Rendered at 2x so they stay sharp.
 ASSETS = {
     "banner": (800, 150, 2),
-    "social": (1280, 640, 1),
-    "features": (1920, 1080, 1),
-    "tiers": (1920, 1080, 1),
-    **{f"h_{k}": (800, 46, 2) for k in ("features", "pipes", "tools", "compat", "faq")},
+    **{f"h_{k}": (800, 46, 2) for k in ("features", "pipes", "tools", "compat", "faq", "more")},
 }
 
 OUT.mkdir(parents=True, exist_ok=True)

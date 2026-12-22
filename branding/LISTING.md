@@ -40,13 +40,10 @@ Use it for the CurseForge summary (under 250 characters), social posts and the t
 
 | File | Use |
 |---|---|
-| `banners/features.png` (1920x1080) | First gallery image: the seven pipes |
-| `banners/tiers.png` (1920x1080) | Iron, gold and diamond rates, second gallery image |
-| `banners/social.png` (1280x640) | GitHub social preview (repo Settings > Social preview) |
 | `banners/banner.png` (800x150, saved at 2x) | Top of the description |
 | `banners/h_*.png` (800x46, saved at 2x) | Section headers inside the description (features, pipes, tools, compat, faq) |
 
-The panels in these images are illustrations drawn for the branding; the pipe strips and glyphs are the mod's own generated textures (`AeroFlux-Pipe-Template/gen`, copied into `branding/source/art/`). There are no in-game screenshots yet: add real ones from the tour frames once a client check has been run and they are picked.
+The banner shows the connector faces from the mod's own textures.
 
 Rebuild everything with `python branding/source/make_icon.py`, then `python branding/source/render_banners.py` (needs Pillow and Google Chrome), then `python branding/source/make_wiki_images.py` for the wiki copies.
 
@@ -58,6 +55,6 @@ The CurseForge description is in [`curseforge/DESCRIPTION.md`](../curseforge/DES
 
 Done (verified 2026-11-09): `branding/` is on GitHub; the CurseForge project exists (id 1787208) with ten beta files for 2026.11.2 (and ten for 2026.11.1); the repository has the `v2026.11.1` and `v2026.11.2` tags and GitHub prereleases with the ten jars; the wiki is deployed.
 
-Still to check by hand: the GitHub social preview (`banners/social.png`, web UI only) and that the CurseForge files have passed review.
+Still to check by hand: the GitHub social preview (web UI only) and that the CurseForge files have passed review.
 
 Rules: test results live in `README.md` ("What was checked"), `PROJECT_STATUS.md`, `CHANGELOG.md` and the wiki page `known-gaps`, never in the CurseForge description. `icon/barelypipes_logo.png` is the mod list logo for the jar. No Modrinth upload (house rule): the listing is CurseForge only.
