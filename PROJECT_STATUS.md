@@ -76,4 +76,5 @@ Spend: none
 - [x] Wiki pages updated for the Pipe Tool, the swapped names and the new look (w:2)
 - [x] CurseForge description updated (w:1)
 - [x] New banner, section headers and CurseForge description (w:1)
-- [ ] Gallery, icon and wiki feature pictures with the new look (w:2)
+- [x] 14 gallery pictures with the new look, uploaded to CurseForge (w:2)
+- [ ] Icon and wiki feature pictures with the new look (w:1)
