@@ -102,7 +102,7 @@ public class ConduitBundleBlockEntity extends LookBlockEntity implements SidePar
                 entity.started = true;
                 entity.syncMeLink();
                 entity.parts.loaded();
-                PipeNetworks.changed(NetworkPipe.STORAGE);
+                PipeNetworks.changed(NetworkPipe.STORAGE, level, pos);
             }
             entity.parts.tick(serverLevel);
             TransferEngine.tick(serverLevel, entity);
@@ -269,7 +269,7 @@ public class ConduitBundleBlockEntity extends LookBlockEntity implements SidePar
         if (level != null) {
             TransferNetworks.topologyChanged(level);
             if (!level.isClientSide()) {
-                PipeNetworks.changed(NetworkPipe.STORAGE);
+                PipeNetworks.changed(NetworkPipe.STORAGE, level, worldPosition);
             }
             // Which faces take fluid from other mods' pipes follows the faces' modes.
             dropInlets();
@@ -311,7 +311,7 @@ public class ConduitBundleBlockEntity extends LookBlockEntity implements SidePar
         if (level != null) {
             TransferNetworks.forget(level, worldPosition);
             if (!level.isClientSide()) {
-                PipeNetworks.changed(NetworkPipe.STORAGE);
+                PipeNetworks.changed(NetworkPipe.STORAGE, level, worldPosition);
             }
         }
     }
