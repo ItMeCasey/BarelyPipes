@@ -28,8 +28,8 @@ public final class SaveSchema {
         COLLECTOR("collector", 1),
         /** A Flux Tank. */
         TANK("tank", 1),
-        /** A conduit bundle. */
-        CONDUIT_BUNDLE("conduit_bundle", 1),
+        /** A conduit bundle. 1: first stamped layout. 2: the parts on its sides, which older saves simply lack. */
+        CONDUIT_BUNDLE("conduit_bundle", 2),
         /** A Flux converter. */
         CONVERTER("converter", 1),
         /** The Creative Flux Tank. */

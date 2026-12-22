@@ -58,18 +58,21 @@ public class ConduitBundleBlock extends BundleBlockBase {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity bundle
-                ? BundleShapes.of(bundle.bundle())
+                ? bundle.shape()
                 : Shapes.block();
     }
 
     /**
-     * Right-clicking a connector (where one pipe meets a machine) opens that pipe's screen.
+     * Right-clicking a side part opens it. Right-clicking a connector (where one pipe meets a machine) opens that pipe's screen.
      * Players holding the Pipe Tool, a pipe or an upgrade in either hand keep
      * the click those items already have, so this passes and lets the item act. A click that
      * is not on a connector passes too, so ordinary building next to a bundle still works.
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity host && host.parts().use(player, hit.getLocation())) {
+            return InteractionResult.SUCCESS;
+        }
         if (!(level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity entity)
                 || PipeConfigActions.keepsOwnClick(player.getMainHandItem())
                 || PipeConfigActions.keepsOwnClick(player.getOffhandItem())) {
@@ -93,6 +96,7 @@ public class ConduitBundleBlock extends BundleBlockBase {
                                    @Nullable Orientation orientation, boolean movedByPiston) {
         if (level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity bundle) {
             bundle.refreshConnections();
+            bundle.parts().neighborChanged();
         }
     }
 
@@ -138,13 +142,13 @@ public class ConduitBundleBlock extends BundleBlockBase {
             return 0;
         }
         return level.getBlockEntity(pos) instanceof ConduitBundleBlockEntity bundle
-                ? bundle.redstoneOutput(direction.getOpposite())
+                ? Math.max(bundle.redstoneOutput(direction.getOpposite()), bundle.parts().signal(direction.getOpposite()))
                 : 0;
     }
 
     /**
      * A bundle gives back one pipe item of the right tier for every pipe it held, plus its
-     * upgrades, the Filter and Priority upgrades at its faces included.
+     * upgrades, the Filter and Priority upgrades at its faces included, and the parts on its sides.
      */
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
@@ -162,6 +166,7 @@ public class ConduitBundleBlock extends BundleBlockBase {
                 }
                 addEndpointUpgrades(drops, entity.endpoints(), lane);
             }
+            entity.parts().items(drops::add);
         }
         return drops;
     }

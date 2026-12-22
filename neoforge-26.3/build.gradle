@@ -83,7 +83,7 @@ tasks.withType(Test).configureEach {
 // -PdevTools, so a normal build and the release jars never contain them.
 if (project.hasProperty('devTools')) {
     // BarelyStorage as a real mod in the dev run, for the storage pipe checks.
-    dependencies { runtimeOnly 'com.itmecasey:barelystorage:26.3-neoforge-2026.11.5' }
+    dependencies { implementation 'com.itmecasey:barelystorage:26.3-neoforge-2026.12.1' }
     sourceSets.main.java.srcDirs '../version-26.x/src/dev/java', '../version-26.x/src/dev-26.2/java'
     sourceSets.main.resources.srcDir 'src/dev/resources'
 }
@@ -139,8 +139,6 @@ repositories {
 }
 dependencies {
     compileOnly "maven.modrinth:ae2:${ae2_version}"
-    // BarelyStorage (our own storage network mod) is optional: the storage pipe joins its networks when it is installed.
-    compileOnly 'com.itmecasey:barelystorage:26.3-neoforge-2026.11.5'
 }
 
 // SMWTI (Show Me What This Is) is an optional look-at overlay of ours. Only its API is compiled against, from the jar in

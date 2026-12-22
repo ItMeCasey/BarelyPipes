@@ -33,20 +33,9 @@ what that was, diff a reference file against its AeroFlux original after renamin
 3. Item ids: `<tier>_<type>_pipe` for fluid, item, energy and gas (tiers iron, gold, diamond), `redstone_pipe`, `me_pipe`,
    `dense_me_pipe`, `storage_pipe`, and `pipe_wrench` (only kept so old ones turn into the Pipe Tool). The Flux Configurator, upgrade cards and machine
    upgrades are gone.
-4. Storage pipe: `conduit/transfer/StorageMover` (a mover that works over a `Port` interface), `conduit/transfer/StorageLink`
-   (only class that names BarelyStorage; guarded by `ModList...isLoaded("barelystorage")`), `TransferEngine` maps STORAGE to
-   the mover, `Connections.attaches` has a STORAGE case (BarelyStorage `NetNode` block, or any item handler), the rate switches in
-   `PipeConfigActions` and `ConduitToolActions` take `ITEM, STORAGE`. BarelyStorage exists only for 26.1.2, 26.2 and 26.3:
-   on 1.20.1 and 1.21.1 keep the STORAGE case in `Connections` (item handlers only), leave `StorageLink` out and no recipe (the asset
-   script already skips the recipe for those versions); BarelyStorage's jar for compile is `libs/barelystorage-mc<mc>.jar`
-   (copy from `H:\Minecraft Projects\BarelyStorage\dist\barelystorage-mc<mc>-2026.11.1.jar`; 26.1.2 is already there).
-4a. Gas pipe: Mekanism only has builds for 1.20.1 (Forge and NeoForge) and 1.21.1 (NeoForge). Those three modules carry
-   `compat/mekanism/MekanismCompat` (ModList check, the only class other code calls), `MekanismGas` (1.20.1) or
-   `MekanismChemicals` (1.21.1), `conduit/transfer/ChemicalMover`, a `GasMover` that calls it when Mekanism is loaded, a
-   `case GAS` in `Connections.attaches`, `mekanism_version` in `gradle.properties` (Modrinth Maven ids: uxe1WQp4 for 1.20.1,
-   5KzzycBT for 1.21.1) and a compile-only dependency in `build.gradle` that joins the dev run only with `-PdevTools`
-   (`-PnoMekanism` leaves it out). The other seven modules keep the empty `GasMover` and `case GAS -> false`. The dev folder
-   has `GasSelfTest` and `GasShots` (client tour scene), used only when `MekanismCompat.loaded()`.
+4. Storage pipe: `conduit/transfer/StorageMover` (a mover that works over a `Port` interface), `TransferEngine` maps STORAGE to
+   the mover, `Connections` has a STORAGE case (Barely Core's `PipeNetworks`, or any item handler), the rate switches in
+   `PipeConfigActions` and `PipeToolActions` take `ITEM, STORAGE`. Nothing names Barely Storage outside the self test.
 5. Dev tools live in `src/dev/java/com/itmecasey/barelypipes/dev` and only build with `-PdevTools`; the main class finds
    `dev.DevHooks` by reflection when the system property `barelypipes.dev` is set (the `run` blocks of `build.gradle` set it).
    `DevHooks` registers a `test_tank` block (fluid and energy on every side) and runs `SelfTest`, which sets up

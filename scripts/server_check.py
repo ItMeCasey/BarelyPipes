@@ -5,10 +5,11 @@ Usage: python scripts/server_check.py <layer> [<layer> ...]      e.g. neoforge-1
 
 Starts `gradlew runServer` with BARELYPIPES_SELFTEST set (so the mod's own self test runs once the server is up) in the layer with eula accepted and the layer's registered test port (8986-8995), waits for the
 server's "Done" line (set BARELYPIPES_NO_MEKANISM=1 to leave Mekanism out of the dev run, for the "without Mekanism" check), checks that the log names the mod and has no mod-loading errors, then stops the server. Prints
-`SERVER PASS <layer>` or `SERVER FAIL <layer>: why`. Needs no display.
+`SERVER PASS <layer>` or `SERVER FAIL <layer>: why`. Needs no display. BARELYPIPES_GRADLE_ARGS adds Gradle arguments, such as an init script with unreleased libraries.
 """
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -51,6 +52,7 @@ def check(layer):
     extra = ["-PnoMekanism"] if os.environ.get("BARELYPIPES_NO_MEKANISM") else []
     if os.environ.get("BARELYPIPES_AE2"):
         extra.append("-Pae2")
+    extra += shlex.split(os.environ.get("BARELYPIPES_GRADLE_ARGS", ""))
     proc = subprocess.Popen(command + ["runServer", "--no-daemon", "-q", "-PdevTools"] + extra, cwd=folder, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                             start_new_session=not windows)

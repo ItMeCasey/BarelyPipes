@@ -162,12 +162,15 @@ def main(mc, loader):
     import make_textures
     make_textures.main()
     afres = os.path.join(AF, f"mc{mc}" if f"mc{mc}" in os.listdir(AF) else "mc26.1.2", loader, "src", "main", "resources", "assets", "aeroflux")
-    # blockstate: the loaders differ, so copy AeroFlux's and rename
-    bs = open(os.path.join(afres, "blockstates", "conduit_bundle.json"), encoding="utf-8").read().replace("aeroflux", MODID)
-    os.makedirs(os.path.join(mod_assets, "blockstates"), exist_ok=True)
-    open(os.path.join(mod_assets, "blockstates", "conduit_bundle.json"), "w", encoding="utf-8", newline="\n").write(bs)
-    if fam != "26" or loader == "forge":
-        # Geometry-loader builds (Forge 26.x, and every 1.20.1 and 1.21.1 build) load the bundle through a block model file.
+    if fam == "26":
+        # Barely Core draws the bundle; the model only supplies the break particles.
+        write_json(os.path.join(mod_assets, "blockstates", "conduit_bundle.json"), {"variants": {"": {"model": ref("block/conduit_bundle")}}})
+        write_json(os.path.join(mod_assets, "models", "block", "conduit_bundle.json"), {"textures": {"particle": ref("block/pipe_node")}})
+    else:
+        # blockstate: the loaders differ, so copy AeroFlux's and rename
+        bs = open(os.path.join(afres, "blockstates", "conduit_bundle.json"), encoding="utf-8").read().replace("aeroflux", MODID)
+        os.makedirs(os.path.join(mod_assets, "blockstates"), exist_ok=True)
+        open(os.path.join(mod_assets, "blockstates", "conduit_bundle.json"), "w", encoding="utf-8", newline="\n").write(bs)
         write_json(os.path.join(mod_assets, "models", "block", "conduit_bundle.json"),
                    {"loader": ref("conduit_bundle"), "textures": {"node": ref("block/pipe_node"), "particle": ref("block/pipe_node")}})
     # item models and definitions

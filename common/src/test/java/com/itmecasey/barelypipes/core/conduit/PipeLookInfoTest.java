@@ -163,7 +163,7 @@ class PipeLookInfoTest {
         bundle.setConnection(PipeType.ENERGY.lane(), Face.EAST, true, true);
         bundle.setMode(PipeType.ENERGY.lane(), Face.EAST, ConnectionMode.EXPORT);
         Box core = ConduitLayout.of(bundle).pieces().stream()
-                .filter(p -> p.kind() == ConduitLayout.Kind.CORE).findFirst().orElseThrow().box();
+                .filter(p -> p.kind() == ConduitLayout.Kind.MIDDLE).findFirst().orElseThrow().box();
         Look look = at(bundle, new EndpointSettings(), core);
         assertEquals(Part.CORE, look.part());
         Text sides = look.lines().get(1);

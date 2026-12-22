@@ -1,5 +1,13 @@
 package com.itmecasey.barelypipes.conduit;
 
+import com.itmecasey.barelycore.api.look.BlockLook;
+import com.itmecasey.barelycore.api.look.LookBlockEntity;
+import com.itmecasey.barelycore.api.pipe.NetworkPipe;
+import com.itmecasey.barelycore.api.pipe.PipeBox;
+import com.itmecasey.barelycore.api.pipe.PipeNetworks;
+import com.itmecasey.barelycore.api.pipe.SidePartHost;
+import com.itmecasey.barelycore.api.pipe.SidePartType;
+import com.itmecasey.barelycore.api.pipe.SideParts;
 import com.itmecasey.barelycore.api.storage.BarelyCoreStorages;
 import com.itmecasey.barelypipes.BarelyPipesConfig;
 import com.itmecasey.barelypipes.compat.ae2.Ae2Compat;
@@ -8,6 +16,8 @@ import com.itmecasey.barelypipes.conduit.transfer.TransferEngine;
 import com.itmecasey.barelypipes.conduit.transfer.TransferNetworks;
 import com.itmecasey.barelypipes.core.Tier;
 import com.itmecasey.barelypipes.core.conduit.BundleState;
+import com.itmecasey.barelypipes.core.conduit.ConduitLayout;
+import com.itmecasey.barelypipes.core.conduit.ConnectionMode;
 import com.itmecasey.barelypipes.core.conduit.EndpointSettings;
 import com.itmecasey.barelypipes.core.conduit.Face;
 import com.itmecasey.barelypipes.core.conduit.PipeFlow;
@@ -15,20 +25,20 @@ import com.itmecasey.barelypipes.core.conduit.PipeType;
 import com.itmecasey.barelypipes.core.save.SaveSchema;
 import com.itmecasey.barelypipes.registry.ModBlockEntities;
 import com.itmecasey.barelypipes.save.SaveVersion;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -36,14 +46,20 @@ import org.jetbrains.annotations.Nullable;
  * modes. The data itself lives in a {@link BundleState}; this class saves it, sends it to
  * clients and keeps it up to date with the neighbors. On the server it also ticks, handing the
  * bundle's share of the transfer work to {@link TransferEngine}.
+ *
+ * <p>Next to a storage pipe it can also hold side parts, such as Barely Storage's buses and terminals, one on each side. The
+ * storage pipe carries that mod's network from one side to the next.
  */
-public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
+public class ConduitBundleBlockEntity extends LookBlockEntity implements SidePartHost {
     private static final String TAG_BUNDLE = "bundle";
     private static final String TAG_REDSTONE = "redstone";
     /** What moves through the pipes, for clients only; never in a save. */
     private static final String TAG_FLOW = "flow";
     /** The Filter and Priority upgrades at single faces. Missing in saves from before they existed. */
     private static final String TAG_ENDPOINTS = "endpoints";
+    /** The parts on the sides, and what clients get of them. */
+    private static final String TAG_PARTS = "parts";
+    private static final String TAG_PART_LOOKS = "part_looks";
 
     /** How often an ME pipe looks whether its network has power, in ticks. */
     private static final int ME_CHECK_TICKS = 20;
@@ -56,13 +72,16 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
     private final PipeFluidInlet[] inlets = new PipeFluidInlet[6];
     /** The AE2 grid node of the ME pipe, when AE2 is installed and there is one; see {@link Ae2Compat}. */
     private @Nullable Object meLink;
+    private final SideParts parts = new SideParts(this);
+    /** The outline with the parts in it, or {@code null} when it has to be worked out again. */
+    private @Nullable VoxelShape shape;
+    private boolean started;
 
     public ConduitBundleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CONDUIT_BUNDLE.get(), pos, state);
     }
 
     /** The bundle's data. Callers that change it must call {@link #changed()} afterwards. */
-    @Override
     public BundleState bundle() {
         return bundle;
     }
@@ -79,6 +98,13 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
     /** Server tick: lets the transfer engine move things for the pipes in this bundle. */
     public static void serverTick(Level level, BlockPos pos, BlockState state, ConduitBundleBlockEntity entity) {
         if (level instanceof ServerLevel serverLevel && !entity.bundle.set().isEmpty()) {
+            if (!entity.started) {
+                entity.started = true;
+                entity.syncMeLink();
+                entity.parts.loaded();
+                PipeNetworks.changed(NetworkPipe.STORAGE);
+            }
+            entity.parts.tick(serverLevel);
             TransferEngine.tick(serverLevel, entity);
             if (entity.meLink != null && (serverLevel.getGameTime() + pos.asLong()) % ME_CHECK_TICKS == 0) {
                 PipeType me = entity.bundle.set().contains(PipeType.DENSE_ME) ? PipeType.DENSE_ME : PipeType.ME;
@@ -136,9 +162,94 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
         return meLink;
     }
 
+    // --- Side parts and the storage network --------------------------------------------------
+
     @Override
-    protected void loaded() {
-        syncMeLink();
+    public SideParts parts() {
+        return parts;
+    }
+
+    @Override
+    public void partsChanged() {
+        followParts();
+        if (level != null && !level.isClientSide()) {
+            Connections.refresh(level, worldPosition, bundle);
+            changed();
+        }
+    }
+
+    /** Tells the bundle's data which sides have a part. */
+    private void followParts() {
+        int mask = 0;
+        for (Direction side : Direction.values()) {
+            mask |= parts.occupied(side) ? 1 << side.get3DDataValue() : 0;
+        }
+        bundle.setParts(mask);
+        shape = null;
+    }
+
+    /** A part can take over a side from a machine connection, but never cuts a pipe that goes on to the next block. */
+    @Override
+    public boolean takesPart(SidePartType type, Direction side) {
+        if (!SidePartHost.super.takesPart(type, side)) {
+            return false;
+        }
+        Face face = Face.byIndex(side.get3DDataValue());
+        for (PipeType pipe : bundle.set().types()) {
+            if (bundle.isConnected(pipe.lane(), face) && !bundle.isExternal(pipe.lane(), face)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean carries(Identifier network) {
+        return NetworkPipe.STORAGE.equals(network) && bundle.set().contains(PipeType.STORAGE);
+    }
+
+    /**
+     * The storage pipe carries the network to every pipe it joins, and to a machine of the network when that side is Open. A
+     * side set to import or export stays what it always was: a one way door that moves items and joins nothing.
+     */
+    @Override
+    public boolean joins(Identifier network, Direction side) {
+        Face face = Face.byIndex(side.get3DDataValue());
+        int lane = PipeType.STORAGE.lane();
+        if (!carries(network) || bundle.hasPart(face)) {
+            return false;
+        }
+        ConnectionMode mode = bundle.mode(lane, face);
+        return bundle.isExternal(lane, face) ? mode == ConnectionMode.OPEN : mode != ConnectionMode.BLOCKED;
+    }
+
+    @Override
+    public BlockLook look() {
+        List<BlockLook.Piece> pieces = new ArrayList<>(new BundleSkin(bundle).pieces(ConduitLayout.shared(bundle)));
+        pieces.addAll(parts.look());
+        return new BlockLook(pieces);
+    }
+
+    /** The outline and collision: every pipe, connector and part as drawn. */
+    VoxelShape shape() {
+        if (parts.isEmpty()) {
+            return BundleShapes.of(bundle);
+        }
+        if (shape == null) {
+            VoxelShape all = BundleShapes.of(bundle);
+            for (PipeBox box : parts.boxes()) {
+                all = Shapes.or(all, Block.box(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+            }
+            shape = all;
+        }
+        return shape;
+    }
+
+    /** The block is going for good: what is in its parts drops. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        parts.removeAll();
     }
 
     /** Keeps the ME pipe's AE2 node in step with the bundle, and tells AE2 when it comes or goes. */
@@ -154,8 +265,12 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
     /** Saves, redraws on clients, and lets neighboring bundles recheck their connections. */
     public void changed() {
         setChanged();
+        shape = null;
         if (level != null) {
             TransferNetworks.topologyChanged(level);
+            if (!level.isClientSide()) {
+                PipeNetworks.changed(NetworkPipe.STORAGE);
+            }
             // Which faces take fluid from other mods' pipes follows the faces' modes.
             dropInlets();
             syncMeLink();
@@ -195,6 +310,9 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
         meLink = null;
         if (level != null) {
             TransferNetworks.forget(level, worldPosition);
+            if (!level.isClientSide()) {
+                PipeNetworks.changed(NetworkPipe.STORAGE);
+            }
         }
     }
 
@@ -248,6 +366,13 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        saveBundle(output);
+        if (!parts.isEmpty()) {
+            parts.save(output.child(TAG_PARTS));
+        }
+    }
+
+    private void saveBundle(ValueOutput output) {
         SaveVersion.stamp(output, SaveSchema.Kind.CONDUIT_BUNDLE);
         output.putIntArray(TAG_BUNDLE, bundle.serialize());
         output.putIntArray(TAG_REDSTONE, redstoneOutput);
@@ -259,7 +384,7 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        // Version 1 is the only layout so far; reading it reports a save from a newer build.
+        // Version 1 has no parts and needs nothing else; reading it reports a save from a newer build.
         SaveVersion.read(SaveSchema.Kind.CONDUIT_BUNDLE, input);
         bundle = BundleState.deserialize(input.getIntArray(TAG_BUNDLE).orElse(null));
         endpoints = EndpointSettings.decode(input.getStringOr(TAG_ENDPOINTS, ""));
@@ -270,33 +395,22 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
         for (int i = 0; i < redstoneOutput.length; i++) {
             redstoneOutput[i] = i < saved.length ? saved[i] : 0;
         }
-        // Only does anything on the client, where the chunk mesh has to pick up the new contents.
-        refreshModel();
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = saveWithoutMetadata(registries);
-        tag.putIntArray(TAG_FLOW, bundle.flows());
-        return tag;
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    /**
-     * Client side: new contents arrived from the server. Adding a pipe, joining a neighbor or
-     * attaching to a machine leaves the block state as it was, so nothing else tells the chunk
-     * renderer to rebuild; without this the new pipe or arm stays invisible until something else
-     * nearby changes. {@link #loadAdditional} has already asked for fresh model data.
-     */
-    @Override
-    protected void contentsArrived() {
+        input.child(TAG_PART_LOOKS).ifPresentOrElse(parts::loadLook, () -> parts.load(input.childOrEmpty(TAG_PARTS)));
+        followParts();
+        // Adding a pipe, joining a neighbor or attaching to a machine leaves the block state as it was, so on the client
+        // nothing else tells the chunk renderer to rebuild.
         if (level != null && level.isClientSide()) {
-            BlockState state = getBlockState();
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_IMMEDIATE);
+            lookChanged();
+        }
+    }
+
+    /** Clients get the pipes, what moves through them and how the parts look, but not what is in the parts. */
+    @Override
+    protected void saveForClients(ValueOutput output) {
+        saveBundle(output);
+        output.putIntArray(TAG_FLOW, bundle.flows());
+        if (!parts.isEmpty()) {
+            parts.saveLook(output.child(TAG_PART_LOOKS));
         }
     }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.3
+
+- Changed: a pipe that runs straight through a block has no node any more. Corners, splits and ends keep theirs, and what moves is seen all the way through.
+- New (26.x): the Storage Pipe is part of the Barely Storage network. It carries the network to the machines and pipes it joins, and every bundle with one takes Barely Storage's buses, Interfaces and terminals on its sides, up to one on each side. The Pipe Tool in Wrench mode takes them off again.
+- Sides that are set to import or export at a Barely Storage machine keep working as before: they only move items and join nothing.
+- With Barely Storage installed there is one Storage Pipe to craft, ours. Barely Storage's own pipe crafts into it.
+- Needs Barely Core 2026.12.26, and Barely Storage 2026.12.1 or newer when that is installed.
+
 ## 2026.12.2
 
 - Barely Pipes now needs Barely Core.

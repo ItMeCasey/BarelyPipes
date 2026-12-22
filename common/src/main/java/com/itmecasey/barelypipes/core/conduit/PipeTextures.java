@@ -75,6 +75,21 @@ public final class PipeTextures {
         return flow == PipeFlow.ON ? plain : plain + "_" + way(flow == PipeFlow.OUT ? armFace : armFace.opposite(), side);
     }
 
+    /**
+     * The part for one side face of the middle of a straight pipe. It carries on the arm that the contents leave through, so
+     * what moves is seen all the way through the block.
+     *
+     * @param axis the axis the pipe runs along
+     */
+    public static String middleSide(BundleState bundle, PipeType type, int axis, Face side) {
+        Face low = axis == 0 ? Face.WEST : axis == 1 ? Face.DOWN : Face.NORTH;
+        PipeFlow flow = bundle.flow(type.lane(), low);
+        Face arm = flow == PipeFlow.IN || flow == PipeFlow.NONE ? low.opposite() : low;
+        PipeFlow through = flow == PipeFlow.NONE || bundle.flow(type.lane(), low.opposite()) == PipeFlow.NONE ? PipeFlow.NONE
+                : flow == PipeFlow.IN ? PipeFlow.OUT : flow;
+        return armSide(type, arm, side, through);
+    }
+
     /** Whether a working pipe of this type shows which way its contents move. */
     public static boolean hasDirection(PipeType type) {
         return tiered(type);

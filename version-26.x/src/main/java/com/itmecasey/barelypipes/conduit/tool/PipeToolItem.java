@@ -1,6 +1,7 @@
 package com.itmecasey.barelypipes.conduit.tool;
 
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
+import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelypipes.conduit.ConduitBundleBlockEntity;
 import com.itmecasey.barelypipes.conduit.config.PipeConfigActions;
 import com.itmecasey.barelypipes.core.conduit.ConduitLayout;
@@ -107,8 +108,18 @@ public class PipeToolItem extends Item {
             return InteractionResult.PASS;
         }
         boolean sneaking = context.isSecondaryUseActive();
+        SidePart part = entity.parts().at(context.getClickLocation());
         PipeToolActions.Result result;
-        if (mode == ToolMode.WRENCH) {
+        if (part != null) {
+            if (mode != ToolMode.WRENCH || !sneaking) {
+                return InteractionResult.PASS;
+            }
+            if (!Protection.mayPlayerAct(player, pos, ProtectionAction.BREAK_BLOCK)) {
+                ToolGuard.refuse(player);
+                return InteractionResult.FAIL;
+            }
+            result = PipeToolActions.removePart(entity, part);
+        } else if (mode == ToolMode.WRENCH) {
             if (!Protection.mayPlayerAct(player, pos, sneaking ? ProtectionAction.BREAK_BLOCK : ProtectionAction.USE_BLOCK)) {
                 ToolGuard.refuse(player);
                 return InteractionResult.FAIL;

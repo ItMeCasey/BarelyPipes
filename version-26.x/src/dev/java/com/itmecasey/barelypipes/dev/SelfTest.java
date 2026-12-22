@@ -65,7 +65,7 @@ public final class SelfTest {
         ToolSelfTest.setUp(level);
         ScreenSelfTest.setUp(level);
         PrimaSelfTest.setUp(level);
-        if (com.itmecasey.barelypipes.conduit.transfer.StorageLink.loaded()) {
+        if (StorageSelfTest.present()) {
             StorageSelfTest.setUp(level);
         }
         running = true;
@@ -86,7 +86,7 @@ public final class SelfTest {
         if (ToolSelfTest.finished()) {
             ScreenSelfTest.tick();
         }
-        if (com.itmecasey.barelypipes.conduit.transfer.StorageLink.loaded()) {
+        if (StorageSelfTest.present()) {
             StorageSelfTest.tick();
         }
         if (TransferSelfTest.finished() && ToolSelfTest.finished() && ScreenSelfTest.finished() && StorageSelfTest.finished()
@@ -194,7 +194,7 @@ public final class SelfTest {
 
         // The other pipe is the other pipe: the fluid pipe's core.
         Box core = ConduitLayout.of(entity.bundle()).pieces().stream()
-                .filter(p -> p.type() == PipeType.FLUID && p.kind() == ConduitLayout.Kind.CORE).findFirst().map(ConduitLayout.Piece::box).orElse(null);
+                .filter(p -> p.type() == PipeType.FLUID && (p.kind() == ConduitLayout.Kind.CORE || p.kind() == ConduitLayout.Kind.MIDDLE)).findFirst().map(ConduitLayout.Piece::box).orElse(null);
         if (core != null) {
             Vec3 c = new Vec3(pos.getX() + (core.minX() + core.maxX()) / 32.0, pos.getY() + (core.minY() + core.maxY()) / 32.0,
                     pos.getZ() + (core.minZ() + core.maxZ()) / 32.0);

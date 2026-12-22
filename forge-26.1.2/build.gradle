@@ -88,16 +88,12 @@ tasks.withType(Test).configureEach {
 // release jars never contain them.
 if (project.hasProperty('devTools')) {
     // BarelyStorage as a real mod in the dev run, for the storage pipe checks.
-    dependencies { runtimeOnly 'com.itmecasey:barelystorage:26.1.2-forge-2026.11.5' }
+    dependencies { implementation 'com.itmecasey:barelystorage:26.1.2-forge-2026.12.1' }
     sourceSets.main.java.srcDirs '../version-26.x/src/dev/java', '../version-26.x/src/dev-26.1.2/java'
     sourceSets.main.resources.srcDir 'src/dev/resources'
 }
 
-// BarelyStorage (our own storage network mod) is optional: the storage pipe joins its networks when it is installed.
-// Compile-only here; nothing of it ships. AE2 has no Forge build for 26.x, so there is no AE2 dependency on this loader.
-dependencies {
-    compileOnly 'com.itmecasey:barelystorage:26.1.2-forge-2026.11.5'
-}
+// AE2 has no Forge build for 26.x, so there is no AE2 dependency on this loader.
 
 // SMWTI (Show Me What This Is) is an optional look-at overlay of ours. Only its API is compiled against, from the jar in
 // ../libs (the com.itmecasey.smwti.api classes of SMWTI's own jar); the plugin class is never loaded unless SMWTI is installed.

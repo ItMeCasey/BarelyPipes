@@ -1,8 +1,9 @@
 package com.itmecasey.barelypipes.conduit;
 
 import com.itmecasey.barelycore.api.compat.BarelyCoreTransfers;
+import com.itmecasey.barelycore.api.pipe.NetworkPipe;
+import com.itmecasey.barelycore.api.pipe.PipeNetworks;
 import com.itmecasey.barelypipes.compat.ae2.Ae2Compat;
-import com.itmecasey.barelypipes.conduit.transfer.StorageLink;
 import com.itmecasey.barelypipes.core.conduit.BundleState;
 import com.itmecasey.barelypipes.core.conduit.ConnectionMode;
 import com.itmecasey.barelypipes.core.conduit.Face;
@@ -51,8 +52,13 @@ public final class Connections {
                 if (neighbor != null) {
                     // Pipe to pipe: the same kind on the other side, and neither side blocked.
                     boolean joins = neighbor.set().contains(type)
+                            && !neighbor.hasPart(face.opposite())
                             && neighbor.mode(lane, face.opposite()) != ConnectionMode.BLOCKED;
                     bundle.setConnection(lane, face, joins, false);
+                } else if (type == PipeType.STORAGE && level.getBlockEntity(neighborPos) instanceof NetworkPipe pipe
+                        && pipe.carries(NetworkPipe.STORAGE)) {
+                    // Another mod's pipe that carries the storage network joins like one of ours.
+                    bundle.setConnection(lane, face, pipe.joins(NetworkPipe.STORAGE, direction.getOpposite()), false);
                 } else {
                     boolean attaches = type.connectsToSides()
                             && attaches(level, neighborPos, direction.getOpposite(), type, bundle.mode(lane, face));
@@ -68,8 +74,8 @@ public final class Connections {
         if (type == PipeType.REDSTONE) {
             return attachesToRedstone(level.getBlockState(pos), mode);
         }
-        // The storage pipe also joins BarelyStorage network blocks, which need not have a block entity.
-        if (type == PipeType.STORAGE && StorageLink.isNode(level, pos, side)) {
+        // The storage pipe also joins the machines of a Barely Storage network.
+        if (type == PipeType.STORAGE && PipeNetworks.joins(NetworkPipe.STORAGE, level, pos, side)) {
             return true;
         }
         return switch (type) {

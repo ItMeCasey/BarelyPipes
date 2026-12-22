@@ -1,5 +1,6 @@
 package com.itmecasey.barelypipes.conduit.tool;
 
+import com.itmecasey.barelycore.api.pipe.SidePart;
 import com.itmecasey.barelypipes.conduit.ConduitBundleBlock;
 import com.itmecasey.barelypipes.conduit.ConduitBundleBlockEntity;
 import com.itmecasey.barelypipes.conduit.PipeItem;
@@ -84,11 +85,25 @@ public final class PipeToolActions {
         return Result.of(true, "message.barelypipes.tool_removed", items, pipeName(pipe));
     }
 
+    /** Takes one part off a side and hands back its item. What was in it drops. */
+    public static Result removePart(ConduitBundleBlockEntity entity, SidePart part) {
+        ItemStack item = part.item();
+        entity.parts().remove(part.side());
+        return Result.of(true, "message.barelypipes.tool_removed", List.of(item), item.getHoverName());
+    }
+
     /**
      * Removes the pipe in its lane and adds what it was worth (the pipe item, its upgrades and
      * the Filter and Priority upgrades at its faces) to {@code into}.
      */
     private static void takeLane(ConduitBundleBlockEntity entity, PipeType type, List<ItemStack> into) {
+        if (type == PipeType.STORAGE) {
+            // The parts sit on this pipe, so they come off with it.
+            for (SidePart part : entity.parts().all()) {
+                into.add(part.item());
+                entity.parts().remove(part.side());
+            }
+        }
         BundleState bundle = entity.bundle();
         int lane = type.lane();
         into.add(new ItemStack(ModItems.pipe(type, bundle.tier(lane)).get()));

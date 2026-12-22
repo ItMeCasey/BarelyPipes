@@ -398,7 +398,7 @@ public final class ShotTour {
         planPlugArrows();
 
         // BarelyStorage: a rack, a bus cable, a storage pipe and a chest.
-        if (com.itmecasey.barelypipes.conduit.transfer.StorageLink.loaded()) {
+        if (StorageSelfTest.present()) {
             planStorage();
         }
         then(20, () -> {
@@ -520,6 +520,31 @@ public final class ShotTour {
         }));
         shoot("pipe_screen_storage", 40);
         then(2, () -> onServer(srv -> srv.getPlayerList().getPlayers().get(0).closeContainer()));
+
+        // Barely Storage's own pipe, then two bundles, the last with a part on every free side.
+        int z = 6;
+        then(2, () -> onServer(srv -> {
+            var level = srv.overworld();
+            int y = ground + 1;
+            level.setBlock(new BlockPos(sx, y, z), com.itmecasey.barelystorage.ModContent.blocks().get("server_rack").defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(new BlockPos(sx + 1, y, z), com.itmecasey.barelystorage.ModContent.blocks().get("rack_bus_cable").defaultBlockState(), Block.UPDATE_ALL);
+            ConduitBundleBlockEntity[] bundles = {place(new BlockPos(sx + 2, y, z)), place(new BlockPos(sx + 3, y, z))};
+            for (ConduitBundleBlockEntity entity : bundles) {
+                entity.addPipe(PipeType.STORAGE);
+                entity.addPipe(PipeType.ITEM, Tier.GOLD);
+                entity.addPipe(PipeType.FLUID, Tier.IRON);
+            }
+            String[] parts = {"interface_node", "storage_terminal", "import_node", "export_node", "storage_bus"};
+            net.minecraft.core.Direction[] sides = {net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH,
+                    net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.DOWN};
+            for (int i = 0; i < parts.length; i++) {
+                bundles[1].parts().add(sides[i], com.itmecasey.barelystorage.ModContent.part(parts[i]).create());
+            }
+        }));
+        then(4, () -> moveTo(new Vec3(sx + 3.6, ground + 2.3, z - 1.6), new Vec3(sx + 2.6, ground + 1.4, z + 0.5)));
+        shoot("bundle_parts_front", 20);
+        then(2, () -> moveTo(new Vec3(sx + 2.6, ground + 2.3, z + 2.6), new Vec3(sx + 2.4, ground + 1.4, z + 0.5)));
+        shoot("bundle_parts_back", 10);
     }
 
     private static ConduitBundleBlockEntity place(BlockPos pos) {
@@ -540,7 +565,7 @@ public final class ShotTour {
             }
             case "plug" -> box = layout.pieces().stream().filter(p -> p.kind() == ConduitLayout.Kind.PLUG && p.type() == PipeType.ITEM)
                     .findFirst().orElseThrow().box();
-            default -> box = layout.pieces().stream().filter(p -> p.kind() == ConduitLayout.Kind.CORE || p.kind() == ConduitLayout.Kind.JUNCTION)
+            default -> box = layout.pieces().stream().filter(p -> (p.kind() == ConduitLayout.Kind.CORE || p.kind() == ConduitLayout.Kind.MIDDLE) || p.kind() == ConduitLayout.Kind.JUNCTION)
                     .findFirst().orElseThrow().box();
         }
         Vec3 target = new Vec3(pos.getX() + (box.minX() + box.maxX()) / 32.0, pos.getY() + (box.minY() + box.maxY()) / 32.0,

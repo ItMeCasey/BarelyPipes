@@ -47,6 +47,8 @@ public final class BundleState {
 
     /** For each lane, what moves through its arms right now (see {@link PipeFlow}); for show only, so never saved or compared. */
     private final int[] flow = new int[PipeType.LANES];
+    /** A bit per face that a side part (a bus or a terminal of Barely Storage) sits on. The block entity keeps the parts; this follows them. */
+    private int parts;
 
     public BundleState() {
         Arrays.fill(tiers, Tier.IRON);
@@ -65,9 +67,10 @@ public final class BundleState {
      * @param plugHigh  the same for lanes 4 up, so a mode change at a plug re-bakes the model
      * @param flowLow   what moves through the arms of lanes 0 to 3, so a working pipe takes its animated textures
      * @param flowHigh  the same for lanes 4 up
+     * @param parts     a bit per face with a side part on it
      */
     public record ModelKey(int setKey, long connected, long external, int tiers, long plugLow, long plugHigh,
-                           long flowLow, long flowHigh) {
+                           long flowLow, long flowHigh, int parts) {
     }
 
     public PipeSet set() {
@@ -78,7 +81,22 @@ public final class BundleState {
     public BundleState copy() {
         BundleState copy = deserialize(serialize());
         System.arraycopy(flow, 0, copy.flow, 0, flow.length);
+        copy.parts = parts;
         return copy;
+    }
+
+    /** Whether a side part sits on a face. Nothing else connects there. */
+    public boolean hasPart(Face face) {
+        return (parts & bit(face)) != 0;
+    }
+
+    /** Says which faces have a side part, a bit per face, and drops every connection there. */
+    public void setParts(int mask) {
+        parts = mask;
+        for (int lane = 0; lane < PipeType.LANES; lane++) {
+            connected[lane] &= ~mask;
+            external[lane] &= ~mask;
+        }
     }
 
     /** What moves through a lane's arm at a face right now. */
@@ -220,12 +238,12 @@ public final class BundleState {
 
     /**
      * Records whether a lane connects at a face. A face set to {@link ConnectionMode#BLOCKED}
-     * never connects, whatever the world offers.
+     * never connects, whatever the world offers, and neither does one with a side part on it.
      *
      * @param external true when the neighbor is a machine or other non-pipe block
      */
     public void setConnection(int lane, Face face, boolean isConnected, boolean external) {
-        boolean allowed = isConnected && mode(lane, face) != ConnectionMode.BLOCKED;
+        boolean allowed = isConnected && !hasPart(face) && mode(lane, face) != ConnectionMode.BLOCKED;
         this.connected[lane] = withBit(this.connected[lane], face, allowed);
         this.external[lane] = withBit(this.external[lane], face, allowed && external);
     }
@@ -357,7 +375,7 @@ public final class BundleState {
                 flowHigh |= bits;
             }
         }
-        return new ModelKey(set.key(), pack(connected), pack(external), packTiers(), low, high, flowLow, flowHigh);
+        return new ModelKey(set.key(), pack(connected), pack(external), packTiers(), low, high, flowLow, flowHigh, parts);
     }
 
     /** The tiers of the lanes that hold a pipe; an empty lane's leftover tier draws nothing, so it counts as 0. */
@@ -437,6 +455,7 @@ public final class BundleState {
     public boolean equals(Object other) {
         return other instanceof BundleState state
                 && set.equals(state.set)
+                && parts == state.parts
                 && Arrays.equals(connected, state.connected)
                 && Arrays.equals(external, state.external)
                 && Arrays.equals(modes, state.modes)

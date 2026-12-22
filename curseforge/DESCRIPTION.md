@@ -12,7 +12,7 @@ Thin gunmetal pipes for items, fluids, power, gas, redstone and storage networks
 - **Gas Pipe** for Mekanism chemicals, in the same three tiers.
 - **Redstone Pipe** carries a signal along the run.
 - **ME and Dense ME Pipes** carry an Applied Energistics 2 network.
-- **Storage Pipe** joins Barely Storage networks and ordinary inventories.
+- **Storage Pipe** carries Barely Storage networks, takes its buses and terminals on every side, and joins ordinary inventories.
 
 ![Features](https://raw.githubusercontent.com/ItMeCasey/BarelyPipes/main/branding/banners/h_features.png)
 

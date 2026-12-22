@@ -82,10 +82,10 @@ class BundleShapeTest {
         Box plug = piece(layout, ConduitLayout.Kind.PLUG, PipeType.FLUID).box();
         assertEquals(3.0, plug.maxX() - plug.minX(), 1e-9);
         assertEquals(3.0, plug.maxY() - plug.minY(), 1e-9);
-        assertEquals(ConduitLayout.PLUG_DEPTH, plug.maxZ() - plug.minZ(), 1e-9);
+        assertEquals(4.0, plug.maxZ() - plug.minZ(), 1e-9);
         assertEquals(16.0, plug.maxZ(), 1e-9);
         Box plate = layout.plateOf(Face.SOUTH);
-        assertEquals(ConduitLayout.PLATE_SIZE, plate.maxX() - plate.minX(), 1e-9);
+        assertEquals(11.0, plate.maxX() - plate.minX(), 1e-9);
         assertTrue(layout.hitBoxes().contains(plate));
     }
 
@@ -234,5 +234,47 @@ class BundleShapeTest {
             }
         }
         return levels.size();
+    }
+
+    @Test
+    void aStraightPipeHasNoNodeAndACornerHasOne() {
+        BundleState state = lone(PipeType.ITEM, Face.NORTH);
+        state.setConnection(PipeType.ITEM.lane(), Face.NORTH, true, false);
+        assertNotNull(piece(ConduitLayout.of(state), ConduitLayout.Kind.CORE, PipeType.ITEM), "a dead end");
+        state.setConnection(PipeType.ITEM.lane(), Face.SOUTH, true, false);
+        assertEquals(List.of(ConduitLayout.Kind.MIDDLE, ConduitLayout.Kind.ARM, ConduitLayout.Kind.ARM),
+                ConduitLayout.of(state).pieces().stream().map(ConduitLayout.Piece::kind).toList());
+        state.setConnection(PipeType.ITEM.lane(), Face.SOUTH, false, false);
+        state.setConnection(PipeType.ITEM.lane(), Face.EAST, true, false);
+        assertNotNull(piece(ConduitLayout.of(state), ConduitLayout.Kind.CORE, PipeType.ITEM), "a corner");
+    }
+
+    @Test
+    void theMiddleCarriesOnWhatMoves() {
+        BundleState state = lone(PipeType.ITEM, Face.WEST);
+        state.setConnection(PipeType.ITEM.lane(), Face.EAST, true, false);
+        String still = PipeTextures.middleSide(state, PipeType.ITEM, 0, Face.UP);
+        assertEquals("arm_h", still);
+        state.setFlow(PipeType.ITEM.lane(), PipeFlow.with(PipeFlow.with(0, Face.WEST, PipeFlow.IN), Face.EAST, PipeFlow.OUT));
+        assertEquals(PipeTextures.armSide(PipeType.ITEM, Face.EAST, Face.UP, PipeFlow.OUT), PipeTextures.middleSide(state, PipeType.ITEM, 0, Face.UP));
+        state.setFlow(PipeType.ITEM.lane(), PipeFlow.with(PipeFlow.with(0, Face.WEST, PipeFlow.OUT), Face.EAST, PipeFlow.IN));
+        assertEquals(PipeTextures.armSide(PipeType.ITEM, Face.WEST, Face.UP, PipeFlow.OUT), PipeTextures.middleSide(state, PipeType.ITEM, 0, Face.UP));
+    }
+
+    @Test
+    void aSidePartTakesTheWholeSide() {
+        BundleState state = lone(PipeType.STORAGE, Face.EAST);
+        state.addPipe(PipeType.ITEM);
+        state.setConnection(PipeType.ITEM.lane(), Face.EAST, true, true);
+        BundleState.ModelKey before = state.modelKey();
+        state.setParts(1 << Face.EAST.index());
+        assertNotEquals(before, state.modelKey());
+        state.setConnection(PipeType.ITEM.lane(), Face.EAST, true, true);
+        assertTrue(!state.isConnected(PipeType.ITEM.lane(), Face.EAST) && !state.isConnected(PipeType.STORAGE.lane(), Face.EAST));
+        ConduitLayout layout = ConduitLayout.of(state);
+        assertNull(layout.plateOf(Face.EAST));
+        assertNull(layout.armOf(PipeType.ITEM, Face.EAST));
+        assertEquals(15.0, layout.armOf(PipeType.STORAGE, Face.EAST).maxX(), 1e-9, "the storage pipe's arm ends inside the part");
+        assertTrue(state.copy().hasPart(Face.EAST));
     }
 }

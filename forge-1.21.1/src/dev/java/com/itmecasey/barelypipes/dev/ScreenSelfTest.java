@@ -132,7 +132,7 @@ final class ScreenSelfTest {
     /** The core cube a pipe has in the layout. */
     private static Box coreOf(ConduitLayout layout, PipeType type) {
         for (ConduitLayout.Piece piece : layout.pieces()) {
-            if (piece.kind() == ConduitLayout.Kind.CORE && piece.type() == type) {
+            if ((piece.kind() == ConduitLayout.Kind.CORE || piece.kind() == ConduitLayout.Kind.MIDDLE) && piece.type() == type) {
                 return piece.box();
             }
         }

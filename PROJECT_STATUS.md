@@ -78,3 +78,12 @@ Spend: none
 - [x] New banner, section headers and CurseForge description (w:1)
 - [x] 14 gallery pictures with the new look, uploaded to CurseForge (w:2)
 - [ ] Icon and wiki feature pictures with the new look (w:1)
+
+## 2026.12.3: one pipe with Barely Storage
+- [x] Layout from Barely Core on all ten builds; straight pipes have no node (unit tests on all ten) (w:3)
+- [x] 26.x: Barely Core draws the bundles; the six custom models are gone (seen in game on NeoForge 26.3) (w:3)
+- [x] 26.3: storage pipe carries the Barely Storage network and holds its parts on every side (self test on NeoForge and Forge, 225 checks) (w:4)
+- [ ] The same on 26.2 and 26.1.2 against the new Barely Storage, once it is built for them (w:2)
+- [ ] Seen in game on Forge 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (w:2)
+- [ ] Wiki page (w:1)
+- [ ] Released on GitHub, Maven and CurseForge (w:1)

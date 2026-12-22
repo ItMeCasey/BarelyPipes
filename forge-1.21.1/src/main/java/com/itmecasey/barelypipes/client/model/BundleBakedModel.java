@@ -85,7 +85,7 @@ public class BundleBakedModel implements IDynamicBakedModel {
         for (ConduitLayout.Piece piece : ConduitLayout.of(bundle).pieces()) {
             switch (piece.kind()) {
                 case CORE -> addCore(quads, piece, bundle.tier(piece.type().lane()));
-                case ARM -> addArm(quads, piece, bundle.tier(piece.type().lane()), bundle);
+                case MIDDLE, ARM -> addArm(quads, piece, bundle.tier(piece.type().lane()), bundle);
                 case PLUG -> addPlug(quads, piece, bundle.tier(piece.type().lane()));
                 case JUNCTION, PLATE -> addConnectorBox(quads, piece.box());
             }
@@ -113,7 +113,7 @@ public class BundleBakedModel implements IDynamicBakedModel {
         }
     }
 
-    /** Adds an arm: its sides show only as much of the arm texture as the arm is long. */
+    /** Adds an arm or the middle of a straight pipe: its sides show only as much of the arm texture as the arm is long. */
     private void addArm(List<BakedQuad> quads, ConduitLayout.Piece piece, Tier tier, BundleState bundle) {
         Box box = piece.box();
         if (!BundleShapes.hasVolume(box)) {
@@ -132,7 +132,9 @@ public class BundleBakedModel implements IDynamicBakedModel {
                 quads.add(bake(box, direction, pipe(type, tier, "arm_end"), WHOLE));
             } else {
                 boolean vertical = PipeTextures.vertical(axis, face);
-                quads.add(bake(box, direction, pipe(type, tier, PipeTextures.armSide(type, piece.face(), face, bundle.flow(type.lane(), piece.face()))),
+                quads.add(bake(box, direction, pipe(type, tier, piece.kind() == ConduitLayout.Kind.MIDDLE
+                                ? PipeTextures.middleSide(bundle, type, axis, face)
+                                : PipeTextures.armSide(type, piece.face(), face, bundle.flow(type.lane(), piece.face()))),
                         PipeTextures.armUv(vertical, length)));
             }
         }

@@ -30,15 +30,19 @@ upgrades, but it takes Filter and Priority upgrades per face like every pipe.
 
 ## Storage pipe
 
-BarelyStorage exposes no item capability: its racks, cables and nodes are linked through its own `NetNode` interface and
-`StorageNetwork`. The storage pipe therefore attaches to any block that is a BarelyStorage `NetNode` on that side, and
-also to ordinary inventories, so items can move network to inventory, inventory to network and network to network. A face
-on a network block gives any item the network holds (a Filter upgrade picks which) and takes whatever the racks have room
-for. `StorageMover` does the moving; `StorageLink` is the only class that names BarelyStorage, loaded only when
-BarelyStorage is installed.
+The storage pipe carries Barely Storage's network. The bundle's block entity is a `NetworkPipe` of Barely Core, and
+`PipeNetworks` is where the two mods meet, so no class here names Barely Storage. The network runs on to every pipe the storage
+pipe joins and into a machine of the network when that side is Open. A side set to import or export is a one way door: items
+move, nothing joins.
 
-BarelyStorage only has 26.1.2, 26.2 and 26.3 builds, so on 1.20.1 and 1.21.1 the storage pipe item exists but has no recipe
-and joins inventories only (the same way the gas pipe is inert without Mekanism).
+A bundle with a storage pipe is also a `SidePartHost`: it holds one part on each side (buses, Interfaces, terminals). A part
+takes the whole side, so machine connections there go away until it is taken off, and it cannot go where a pipe goes on to the
+next block. `BundleState.setParts` mirrors which sides are taken for the layout, the connections and the model key.
+
+`StorageMover` moves items between inventories at the pipe's sides and networks. An inventory side that only imports or only
+exports also works with the network the pipe itself is part of.
+
+There is no Barely Storage for 1.20.1 and 1.21.1 yet, so there the storage pipe item exists but has no recipe.
 
 ## Gas pipe and Mekanism
 

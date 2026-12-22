@@ -23,7 +23,7 @@ Put the jar for your Minecraft version and loader into `mods` on the server and 
 
 Optional mods unlock their pipes:
 
-- **BarelyStorage** (Minecraft 26.1.2, 26.2 and 26.3 only): the Storage Pipe joins its racks, cables and nodes. It has no recipe on 1.20.1 and 1.21.1, where it can only join ordinary inventories.
+- **BarelyStorage** (Minecraft 26.1.2, 26.2 and 26.3 only): the Storage Pipe carries its network and takes its buses, Interfaces and terminals on its sides. It has no recipe on 1.20.1 and 1.21.1, where it can only join ordinary inventories.
 - **Applied Energistics 2:** the ME Pipe and Dense ME Pipe join AE2 grids (their recipes load only with AE2).
 - **Mekanism** (Minecraft 1.20.1 on Forge and NeoForge, and 1.21.1 on NeoForge only): the Gas Pipe carries Mekanism gases and chemicals between tanks and machines. Mekanism has no build for 1.21.1 Forge, 26.1.2, 26.2 or 26.3, so on those seven builds the Gas Pipe item exists and its recipe loads, but it is inert and connects to nothing.
 - **Show Me What This Is** (our own look-at overlay; in all ten builds): looking at a pipe shows exactly which pipe it is, such as Gold Item Pipe or Diamond Energy Pipe, as the overlay's title and icon, with the side, whether you are looking at an arm, the core or a plug, the mode, what it connects to, its throughput, upgrades, Filter and Priority. On the core it also lists the other pipes in the bundle.
@@ -47,7 +47,7 @@ Optional mods unlock their pipes:
 - **Pipe screen:** right-click a pipe where it meets a face.
 - **Pipe Tool:** three modes, switched by right-clicking the air. **Wrench** cycles a face's mode (sneak takes that one pipe out), **Settings** pastes the settings of one connector onto another (sneak copies them), **Build** lays a straight run of up to 64 blocks between two clicks (sneak cancels it). While it is held, the network of the pipe in view is outlined.
 - **Working pipes show it:** a faint light passes through the windows in the direction things move; ME and Storage pipes sparkle softly and a Redstone Pipe brightens. Resting pipes are still.
-- **Storage Pipe:** moves items between BarelyStorage networks and inventories in every direction.
+- **Storage Pipe:** carries a BarelyStorage network, holds its parts, and moves items between networks and inventories.
 - **ME Pipes:** carry a real AE2 grid.
 - Protection: the Pipe Tool asks the standard permission events before it changes or removes pipes.
 
