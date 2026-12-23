@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-23
-Summary: Barely Pipes 2026.12.2 (on Barely Core, gunmetal look, working animation, one Pipe Tool) is released on GitHub, the droplet Maven and CurseForge in ten builds.
+Summary: Barely Pipes 2026.12.3 (one Storage Pipe with Barely Storage, straight pipes without nodes) is released on GitHub, the droplet Maven and CurseForge in ten builds.
 Spend: none
 
 ## Foundation
@@ -84,6 +84,7 @@ Spend: none
 - [x] 26.x: Barely Core draws the bundles; the six custom models are gone (seen in game on NeoForge 26.3) (w:3)
 - [x] 26.3: storage pipe carries the Barely Storage network and holds its parts on every side (self test on NeoForge and Forge, 225 checks) (w:4)
 - [x] The same on 26.2 and 26.1.2 against the released Barely Storage 2026.12.1; all ten builds pass the self test with the released Barely Core 2026.12.26 (202 to 225 checks) (w:2)
-- [ ] Seen in game on Forge 26.3, 26.2, 26.1.2, 1.21.1 and 1.20.1 (w:2)
-- [ ] Wiki page (w:1)
-- [ ] Released on GitHub, Maven and CurseForge (w:1)
+- [x] Seen in game on all ten builds, with the released Barely Core and Barely Storage (w:2)
+- [x] Wiki page (w:1)
+- [x] Released on GitHub (Latest), Maven and CurseForge (ten files marked Release) (w:1)
+- [ ] CurseForge approved the ten files (w:1)
