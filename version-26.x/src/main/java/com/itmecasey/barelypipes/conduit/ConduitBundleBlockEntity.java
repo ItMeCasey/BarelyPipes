@@ -77,6 +77,12 @@ public class ConduitBundleBlockEntity extends LookBlockEntity implements SidePar
     private @Nullable VoxelShape shape;
     private boolean started;
 
+    /** Call once while the mod is being constructed. A fluid pipe's Open and Import faces take fluid from other mods' pipes and pumps, and its parts offer their items. */
+    public static void init() {
+        BarelyCoreStorages.exposeFluidStorage(ModBlockEntities.CONDUIT_BUNDLE, ConduitBundleBlockEntity::fluidInlet);
+        SideParts.exposeItems(ModBlockEntities.CONDUIT_BUNDLE);
+    }
+
     public ConduitBundleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CONDUIT_BUNDLE.get(), pos, state);
     }

@@ -1,6 +1,5 @@
 package com.itmecasey.barelypipes;
 
-import com.itmecasey.barelycore.api.storage.BarelyCoreStorages;
 import com.itmecasey.barelypipes.conduit.ConduitBundleBlockEntity;
 import com.itmecasey.barelypipes.conduit.tool.PipeToolItem;
 import com.itmecasey.barelypipes.core.script.ModJsBridge;
@@ -24,8 +23,7 @@ public final class PipesCommon {
         ModItems.init();
         ModMenus.init();
         ModCreativeTabs.init();
-        // A fluid pipe's Open and Import faces take fluid from other mods' pipes and pumps.
-        BarelyCoreStorages.exposeFluidStorage(ModBlockEntities.CONDUIT_BUNDLE, ConduitBundleBlockEntity::fluidInlet);
+        ConduitBundleBlockEntity.init();
         PipeToolItem.init();
         // Optional ModJS scripting: the global BarelyPipes, only when ModJS is installed (see docs/scripting.md).
         ModJsBridge.install(PipeScripts.API);

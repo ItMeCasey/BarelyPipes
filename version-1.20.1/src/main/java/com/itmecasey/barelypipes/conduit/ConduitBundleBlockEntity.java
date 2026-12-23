@@ -55,6 +55,11 @@ public class ConduitBundleBlockEntity extends ModelBundleBlockEntity {
     @Nullable
     private Object meLink;
 
+    /** Call once while the mod is being constructed. A fluid pipe's Open and Import faces take fluid from other mods' pipes and pumps. */
+    public static void init() {
+        BarelyCoreStorages.exposeFluidStorage(ModBlockEntities.CONDUIT_BUNDLE, ConduitBundleBlockEntity::fluidInlet);
+    }
+
     public ConduitBundleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CONDUIT_BUNDLE.get(), pos, state);
     }
