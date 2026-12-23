@@ -87,4 +87,4 @@ Spend: none
 - [x] Seen in game on all ten builds, with the released Barely Core and Barely Storage (w:2)
 - [x] Wiki page (w:1)
 - [x] Released on GitHub (Latest), Maven and CurseForge (ten files marked Release) (w:1)
-- [ ] CurseForge approved the ten files (w:1)
+- [x] CurseForge approved the ten files (w:1)
